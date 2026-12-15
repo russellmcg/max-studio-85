@@ -1331,12 +1331,41 @@ async def gesture_seen(name: str) -> None:
     awake_until = time.time() + config.AWAKE_SECONDS
 
 
+# All access is on the Studio event loop. A visual turn owns one snapshot
+# through the end of playback, including time spent waiting on the camera.
+_visual_busy = False
+_visual_through = 0.0
+_visual_key = ""
+_visual_finished = -float("inf")
+
+
+def _visual_question(question: str) -> bool:
+    return wants_camera(question) or "webcam" in normalize(question).split()
+
+
 async def converse(question: str, ended_at: float | None = None, heard_at: float | None = None,
                    interruptible: bool = True) -> bool:
-    """Ask the brain, show the face, and speak the answer as it forms.
-    Returns False if the human started talking again before Rocky spoke
-    (the reply was dropped and the question is still open). Not
-    interruptible: focus mode's lines, which talk nearby doesn't cancel."""
+    global _visual_busy, _visual_through, _visual_key, _visual_finished
+    if not _visual_question(question):
+        return await _converse_once(question, ended_at, heard_at, interruptible)
+    key = normalize(strip_wake_word(question)[1])
+    if _visual_busy or (key == _visual_key and time.monotonic() - _visual_finished < 1.0):
+        print("  (duplicate visual request skipped)")
+        return True
+    _visual_busy = True
+    try:
+        # Voice-loop retries concatenate fragments and take another image.
+        # Once a frame is requested, finish this turn instead of restarting it.
+        result = await _converse_once(question, ended_at, heard_at, False)
+        _visual_key, _visual_finished = key, time.monotonic()
+        return result
+    finally:
+        _visual_through = time.time()
+        _visual_busy = False
+
+
+async def _converse_once(question: str, ended_at: float | None, heard_at: float | None,
+                         interruptible: bool) -> bool:
     global awake_until
     computer.controller.new_turn(question)
     loop = asyncio.get_running_loop()
@@ -1347,7 +1376,7 @@ async def converse(question: str, ended_at: float | None = None, heard_at: float
     if not game.playing:
         await clear_drawing()   # a new question: his face back from the last drawing (not mid-game: you're guessing)
     await send_to_robot({"type": "emotion", "name": "thinking"})
-    camera_wanted = wants_camera(question) or "webcam" in normalize(question).split()
+    camera_wanted = _visual_question(question)
     passive = False
     if camera_wanted:
         import webcam
@@ -1778,6 +1807,12 @@ async def _handle_heard(item: tuple[str, float, float, float]) -> None:
     global awake_until
     text, started_at, ended_at, heard_at = item
     woke, question = strip_wake_word(text)
+    # ASR can deliver buffered speech after the photo has already been answered.
+    # Keep distinct follow-ups, but discard stale wakes and repeated camera requests.
+    if (_visual_busy or started_at <= _visual_through) and (
+            (woke and not question) or _visual_question(question)):
+        print("  (stale webcam turn skipped)")
+        return
     if focus.active:
         # A focus session: he answers nothing (talk to people, or to yourself), only "hey Rocky, stop focus".
         if woke and any(p in normalize(question) for p in config.FOCUS_STOP_PHRASES):

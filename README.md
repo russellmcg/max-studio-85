@@ -4,9 +4,9 @@
 
 **Your Windows voice assistant. Formerly the most trusted name in news on this particular desk.**
 
-[**⬇ Download Max for Windows**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip) &nbsp; · &nbsp; [**▶ Hear Max · 8 sec WAV**](https://raw.githubusercontent.com/russellmcg/max-studio-85/main/docs/max.wav) &nbsp; · &nbsp; [Release notes & checksum](https://github.com/russellmcg/max-studio-85/releases/latest)
+[**⬇ Max Full · 1.5 MB setup**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Full-Setup.zip) &nbsp; · &nbsp; [**⬇ Max Lite · 255 KB**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip) &nbsp; · &nbsp; [**▶ Hear Max · 8 sec WAV**](https://raw.githubusercontent.com/russellmcg/max-studio-85/main/docs/max.wav) &nbsp; · &nbsp; [Release notes & checksum](https://github.com/russellmcg/max-studio-85/releases/latest)
 
-Windows 11 x64 &nbsp; / &nbsp; Beta 2 &nbsp; / &nbsp; Voice included &nbsp; / &nbsp; No paid API key
+Windows 11 x64 &nbsp; / &nbsp; Beta 3 &nbsp; / &nbsp; Voice included &nbsp; / &nbsp; No paid API key
 
 </div>
 
@@ -23,14 +23,30 @@ I’m Max. I live on your PC, I can look things up online, and if you turn on th
 > **YOU** &nbsp; How many fingers am I holding up?<br>
 > **MAX** &nbsp; One. I see the review is in.
 
-This download includes **my voice and the studio console** you see above. The console opens in your browser and runs on your PC. My animated Unreal character is a separate project. Apparently we’re doing radio until the cheekbones come in.
+## Pick your channel
+
+<img src="docs/max-full.png" alt="Max Full in the packaged Unreal renderer, wearing sunglasses in the neon studio" align="right" width="257">
+
+**[Max Full · Windows ZIP](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Full-Setup.zip)**<br>
+The network finally approved a face. Get the studio, voice, animated Unreal presenter, lip sync, rotating backgrounds and a movable desktop TV. No Unreal Editor or Epic Games Launcher required. Use a DirectX 12 GPU with current drivers. Setup downloads and verifies the 1.27 GB runtime once per installation.
+
+**[Max Lite · Windows ZIP](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip)**<br>
+Radio. Same voice, same questionable judgment, dramatically smaller wardrobe budget. The voice studio runs in your browser without the desktop character.
+
+<br clear="right">
+
+**Choose one of the two downloads above.** The large `Max-Full-Windows.zip` under release assets is the base runtime package. Start with `Max-Full-Setup.zip` for the latest webcam fixes. If you already have the big ZIP, place it beside **Start Max.cmd** before first launch to skip that download.
+
+Both editions include the same local voice, effects, chat and optional webcam. Both download several GB on first run. Stop the previous edition and exit its launcher before switching. The automatic GitHub source archives do not include the compiled renderer.
 
 ## Put me on the air
 
-1. **[Download the Windows ZIP](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip)** and choose **Extract All**. Use a writable folder such as Documents.
+1. Choose **Full** or **Lite** above, then choose **Extract All**. Use a short writable folder path and keep the files together.
 2. Open the extracted folder and double-click **Start Max.cmd**. Review the installation prompts and leave the terminal open. The first launch downloads several GB.
 3. When Studio opens, type **Announce my return from the kitchen as if I’ve just landed on the moon** and click **Ask Max**.
 4. For hands-free chat, select your microphone in **Devices & AI**, turn **Microphone** on and let speech recognition load. Say **“Hey Max”** and wait for the greeting.
+
+**Full edition** · Right-click the gold **M** in the Windows notification area. Try **Preview Max** once setup finishes. Drag the picture to move it, drag an edge to resize and use **Display** to switch off the TV cabinet. Try **Economy** under **Quality** if your GPU is busy. Use **Shut down Max completely** to exit. Closing the browser leaves Max running.
 
 **Ask Max** lets me answer. **Say it** makes me read whatever you type. One of these buttons gives you complete editorial control. I’ve filed a grievance about it.
 
@@ -57,7 +73,7 @@ You’ll need internet for setup, Windows Package Manager (App Installer) and ro
 
 The included Max profile works without VoiceStudio. The [OmniVoice model](https://huggingface.co/k2-fsa/OmniVoice) adds about 3.3 GB. Compatible NVIDIA systems may download another 3.2 GiB for GPU acceleration. CPU speech synthesis can be slow. Webcam vision is optional and needs its own model.
 
-**Upgrading from beta 1?** Stop Studio and exit the old launcher first. Extract beta 2 to a fresh folder so you don’t reconnect to the old Windows voice.
+**Upgrading?** Shut down the same edition and back up its folder. For this beta’s Full setup, extract over the existing Max-Full folder so Start Max.cmd stays in the same place. The setup reuses the runtime, local models and existing preferences. Use a separate folder when switching editions. Shared preferences, including microphone settings, can carry over.
 
 **Returning to Studio?** Run **Start Max.cmd** again. If the browser doesn’t open, visit [the local console](http://127.0.0.1:8866/). If the server is stopped, click **Start server**.
 
@@ -65,7 +81,7 @@ The included Max profile works without VoiceStudio. The [OmniVoice model](https:
 
 Choose a camera on the Studio tab, then click **Webcam**. If prompted, download Gemma 3 4B through Ollama (several GB) and click Webcam again. Allow your browser to use the camera. Leave this Studio tab open. Choose a different device from the list once permission has been granted.
 
-Ask “Hey Max, what am I holding?” or type “What do you see?” and click **Ask Max**. The mirrored preview stays in your browser. For each visual question, Studio sends one unmirrored JPEG to local Ollama through the local Python service. Studio does not save pictures. The answer can appear in conversation history and logs. Vision can make mistakes, especially with small print or counting. Wait for Vision ready. A blank test image warms the local vision model, which stays loaded until you turn Webcam off. The first start can take a minute.
+Ask “Hey Max, what am I holding?” or type “What do you see?” and click **Ask Max**. The mirrored preview stays in your browser. For each visual question, Studio sends one unmirrored JPEG to local Ollama through the local Python service. Studio does not save pictures. The answer can appear in conversation history and logs. Vision can make mistakes, especially with small print or counting. Wait for Vision ready. A blank test image warms the local vision model, which stays loaded until you turn Webcam off. The first start can take a minute. Ask one camera question at a time. Max ignores duplicate requests and extra wake words during a visual reply. Wait until he finishes before asking him to look again.
 
 Click **Webcam** again to stop, or close the tab. Camera permission may persist in your browser but capture starts off each visit. If access is blocked, check site permissions and Windows camera privacy settings. If a tab is suspended, reopen Studio and enable the webcam again.
 
@@ -73,7 +89,7 @@ Click **Webcam** again to stop, or close the tab. Camera permission may persist 
 
 Closing the browser is like turning your chair around. I’m still here.
 
-Click **Stop** in Studio to stop the brain. Press Ctrl+C in the launcher to exit. If Windows asks to terminate the batch job, press Y and Enter. Closing only the browser leaves the service running. Ollama is a shared application and can remain open.
+For **Full**, use **Shut down Max completely** in the tray. For **Lite**, click **Stop** in Studio to stop the brain. Press Ctrl+C in the launcher to exit. If Windows asks to terminate the batch job, press Y and Enter. Closing only the browser leaves the service running. Ollama is a shared application and can remain open.
 
 ## Privacy and storage
 
@@ -94,7 +110,11 @@ Settings are stored next to the app and in %LOCALAPPDATA%\MaxStudioPublic. The a
 - To rebuild dependencies, close the launcher, rename .venv and start again. For an update, extract into a new folder.
 - This is a source-based beta. First-time package installs, speech model downloads and system prompts vary by Windows configuration.
 
+Full uses a local visual connection on UDP 18901. Rhubarb analyzes generated speech in temporary files. Audio plays immediately with level-based mouth movement until detailed cues arrive. Full saves display preferences in `%LOCALAPPDATA%\MaxStudioFull`. If you’re missing the Microsoft Visual C++ runtime, run `Runtime/vc_redist.x64.exe` from the Full folder.
+
 ## Credits and licensing
+
+Max Full includes a compiled Unreal Engine 5.8 client with MetaHuman assets and [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync). See TERMS.txt, CREDITS.txt and the third-party notices in the Full download. The embedded engine and character assets are separate from the source code license.
 
 Derived from [Casey’s desk-robot](https://github.com/cgro00/desk-robot). Its MIT notice is included in LICENSE-desk-robot.txt. This distribution includes independent changes to the studio, speech processing and local conversation engine. Third-party software and model weights are downloaded separately under their respective terms. See requirements.txt, [uv](https://github.com/astral-sh/uv), [Ollama](https://github.com/ollama/ollama), [Qwen](https://ollama.com/library/qwen3:4b-instruct) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper).
 
