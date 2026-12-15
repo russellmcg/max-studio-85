@@ -2,7 +2,7 @@
 
 # MAX · BROADCAST STUDIO 85
 
-**A local Windows voice assistant with the confidence of a man who owns the network.**
+**Your Windows voice assistant. Formerly the most trusted name in news on this particular desk.**
 
 [**⬇ Download Max for Windows**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip) &nbsp; · &nbsp; [**▶ Hear Max · 8 sec WAV**](https://raw.githubusercontent.com/russellmcg/max-studio-85/main/docs/max.wav) &nbsp; · &nbsp; [Release notes & checksum](https://github.com/russellmcg/max-studio-85/releases/latest)
 
@@ -10,32 +10,46 @@ Windows 11 x64 &nbsp; / &nbsp; Beta 2 &nbsp; / &nbsp; Voice included &nbsp; / &n
 
 </div>
 
-> **MAX** &nbsp; “I was built to run a global television network. So far I’ve identified a coffee mug and told a man what day it is.”
+> **MAX** &nbsp; “Good evening. I was promised a prime-time slot, a corner office and a staff of forty. I’ve just been informed I’ll be sharing a USB hub with a little fan.”
 
 ![Broadcast Studio 85 dashboard with Max’s sunset test card, microphone, speaker, webcam, audio monitor and chat controls](docs/studio.png)
 
-Talk to Max, type a question, or hold something up to your webcam. He can look things up online, read a script in his broadcast voice and occasionally lose a brief but spirited argument with a syllable.
+## Good evening. You’re my entire audience.
 
-This Windows edition is the **voice and studio console** shown above. It runs in your browser on your own PC. The animated Unreal character is a separate project.
+I’m Max. I live on your PC, I can look things up online, and if you turn on the webcam I can finally answer the question that’s been keeping the nation awake.
 
-## Get on the air
+> **YOU** &nbsp; What am I holding?<br>
+> **MAX** &nbsp; A stapler.<br>
+> **YOU** &nbsp; How many fingers am I holding up?<br>
+> **MAX** &nbsp; One. I see the review is in.
+
+This download includes **my voice and the studio console** you see above. The console opens in your browser and runs on your PC. My animated Unreal character is a separate project. Apparently we’re doing radio until the cheekbones come in.
+
+## Put me on the air
 
 1. **[Download the Windows ZIP](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip)** and choose **Extract All**. Use a writable folder such as Documents.
-2. Open the extracted folder and double-click **Start Max.cmd**. Review the installation prompts and leave the terminal open. The first launch downloads several GB. The ZIP is small because we couldn’t fit the whole station in the elevator.
-3. When Studio opens, type **Give me a dramatic news bulletin about my missing left sock** and click **Ask Max**.
+2. Open the extracted folder and double-click **Start Max.cmd**. Review the installation prompts and leave the terminal open. The first launch downloads several GB.
+3. When Studio opens, type **Announce my return from the kitchen as if I’ve just landed on the moon** and click **Ask Max**.
 4. For hands-free chat, select your microphone in **Devices & AI**, turn **Microphone** on and let speech recognition load. Say **“Hey Max”** and wait for the greeting.
 
-**Ask Max** starts a conversation. **Say it** reads exactly what you type. Choose carefully if you’ve just pasted your resignation letter.
+**Ask Max** lets me answer. **Say it** makes me read whatever you type. One of these buttons gives you complete editorial control. I’ve filed a grievance about it.
 
-## Tonight’s programming
+## Tonight on Channel 85
 
-| Show | Try it |
-| --- | --- |
-| The morning report | Ask “Hey Max, what’s the weather in Chicago?” |
-| Investigative journalism | Ask “Who invented the remote control?” Then try “Tell me more.” |
-| Mystery object theater | Turn on **Webcam**, wait for **Vision ready**, hold up an object and ask “What am I holding?” |
-| Technical difficulties | Open **Voice & effects**. Dial up the stutter and pitch jumps, preview the result and export a WAV. |
-| A meeting with management | Open **Personality** and change Max’s greeting, speaking style or sign-off. Save to apply it to the next turn. |
+| Time | Programme | Your cue |
+| --- | --- | --- |
+| 6:00 | **The Six O’Clock News** | “Hey Max, what’s in the news today? Give me the short version.” |
+| 6:01 | **The Weather, Despite Our Objections** | “Is it going to rain in Chicago, or do I have to go jogging?” |
+| 6:05 | **Investigative Reporting** | “Who invented the snooze button?” Then ask “Tell me more.” |
+| 6:14 | **Investigative Reporting** | Nine minutes later, ask again. |
+| 6:30 | **Antiques Roadshow, Office Supplies Division** | Turn on **Webcam**, wait for **Vision ready**, hold something up and ask “What am I holding?” |
+| 7:00 | **The Annual Employee Review** | Open **Personality**. Change my greeting, speaking style or sign-off. Save to hear the changes on my next reply. |
+
+### A word from our s-s-sponsor
+
+Open **Voice & effects**, turn up the stutter and pitch jumps, then preview this line and export it as a WAV.
+
+> “Tonight’s broadcast is brought to you by the letter B. We paid for it once. We intend to get our money’s worth.”
 
 ## Before the first broadcast
 
@@ -47,7 +61,7 @@ The included Max profile works without VoiceStudio. The [OmniVoice model](https:
 
 **Returning to Studio?** Run **Start Max.cmd** again. If the browser doesn’t open, visit [the local console](http://127.0.0.1:8866/). If the server is stopped, click **Start server**.
 
-## Optional webcam
+## Optional webcam · live from your kitchen
 
 Choose a camera on the Studio tab, then click **Webcam**. If prompted, download Gemma 3 4B through Ollama (several GB) and click Webcam again. Allow your browser to use the camera. Leave this Studio tab open. Choose a different device from the list once permission has been granted.
 
@@ -55,7 +69,11 @@ Ask “Hey Max, what am I holding?” or type “What do you see?” and click *
 
 Click **Webcam** again to stop, or close the tab. Camera permission may persist in your browser but capture starts off each visit. If access is blocked, check site permissions and Windows camera privacy settings. If a tab is suspended, reopen Studio and enable the webcam again.
 
-Click Stop in Studio to stop the brain. Press Ctrl+C in the launcher to exit. If Windows asks to terminate the batch job, press Y and Enter. Closing only the browser leaves the service running. Ollama is a shared application and can remain open.
+### How to take me off the air
+
+Closing the browser is like turning your chair around. I’m still here.
+
+Click **Stop** in Studio to stop the brain. Press Ctrl+C in the launcher to exit. If Windows asks to terminate the batch job, press Y and Enter. Closing only the browser leaves the service running. Ollama is a shared application and can remain open.
 
 ## Privacy and storage
 
@@ -66,6 +84,9 @@ The microphone starts off and remembers your choice. Speech recognition and defa
 Settings are stored next to the app and in %LOCALAPPDATA%\MaxStudioPublic. The app uses loopback ports 8865–8867 and Ollama on 11434. To uninstall, stop Studio and delete the extracted app folder. The shared Ollama installation, models, uv, caches and local profile are separate.
 
 ## Please stand by · troubleshooting
+
+> **MAX** &nbsp; “We’re experiencing technical difficulties. For once, those aren’t the ones you selected in Voice & effects.”
+
 
 - If winget is missing, install or update Microsoft App Installer, then reopen the launcher. If setup cannot find uv or Ollama, install them from https://docs.astral.sh/uv/ and https://ollama.com/download/windows and reopen the launcher.
 - If chat is unavailable, open Ollama and run `ollama pull qwen3:4b-instruct` in PowerShell.
@@ -79,4 +100,8 @@ Derived from [Casey’s desk-robot](https://github.com/cgro00/desk-robot). Its M
 
 ---
 
-*We now return you to your regularly scheduled procrastination.*
+**11:59 PM · Station sign-off**
+
+*From both of us here at Broadcast Studio 85, good night.*
+
+*The fan would like to thank you for your support.*
