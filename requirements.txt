@@ -12,3 +12,9 @@ opencv-contrib-python==5.0.0.93  # face tracking (YuNet model in models/); the e
 mediapipe==1.1.0        # what Rocky notices: faces, and hands for a wave (brain/perception.py)
 
 psutil==7.2.2; sys_platform == 'win32'  # local diagnostics hardware sampler and renderer benchmark
+
+# Standalone voice. Matched versions for Windows CPython 3.13.
+torch==2.8.0
+torchaudio==2.8.0
+transformers==5.14.1
+omnivoice==0.2.1

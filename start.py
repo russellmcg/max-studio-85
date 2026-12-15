@@ -53,6 +53,9 @@ def main():
     except OSError:
         pass
     prepare()
+    print("Preparing local speech model (about 3.3 GB on first launch)...", flush=True)
+    from brain.presenter import assets
+    assets()
     os.environ["ROCKY_START_BRAIN"]="1"
     os.environ["ROCKY_DASHBOARD_PORT"]="8866"
     import launcher

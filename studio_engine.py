@@ -14,6 +14,9 @@ def install():
 
 if __name__ == "__main__":
     install()
+    import threading
+    from brain import presenter
+    threading.Thread(target=presenter.prepare, name="Voice preload", daemon=True).start()
     try:
         asyncio.run(main.main())
     except KeyboardInterrupt:

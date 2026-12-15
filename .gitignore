@@ -17,6 +17,7 @@ performance/
 *.zip
 
 *.npz
+!/brain/presenter.npz
 *.db*
 *.pcm
 *.jsonl
@@ -24,3 +25,15 @@ performance/
 *.onnx
 *.pem
 *.key
+
+*.pfx
+*.p12
+*.bak
+*.flac
+*.ogg
+*.m4a
+*.webm
+*.jpg
+*.png
+.venv*/
+local-data/

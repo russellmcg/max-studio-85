@@ -427,39 +427,12 @@ class NoBuiltinVoice(RuntimeError):
     """This computer has no speech engine we know how to drive."""
 
 
-_WINDOWS_TTS = """
-$ErrorActionPreference = 'Stop'
-[Console]::InputEncoding = [Text.Encoding]::UTF8
-Add-Type -AssemblyName System.Speech
-$fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
-$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$s.SetOutputToWaveFile($env:MAX_WAVE_PATH, $fmt)
-$s.Speak([Console]::In.ReadToEnd())
-$s.Dispose()
-"""
-
-
 def _synthesize_builtin(text: str) -> bytes:
-    """The computer's own voice as 16 kHz s16le PCM. Text always goes in on
-    stdin, never as an argument, so a reply starting with "-" can't turn
-    into options ("-f /etc/hosts" would make `say` read a file)."""
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-        path = f.name
-    try:
-        if sys.platform == "darwin":
-            cmd = ["say", "-v", config.TTS_FALLBACK_VOICE, "-o", path, "--data-format=LEI16@16000"]
-        elif sys.platform == "win32":
-            cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command", _WINDOWS_TTS]
-        elif shutil.which("espeak-ng") or shutil.which("espeak"):
-            cmd = [shutil.which("espeak-ng") or "espeak", "--stdin", "-w", path]
-        else:
-            raise NoBuiltinVoice("no built-in voice on this system (install espeak-ng, or set FISH_AUDIO_API_KEY)")
-        subprocess.run(cmd, creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0), input=text.encode(), check=True, timeout=60, env=dict(os.environ, MAX_WAVE_PATH=path))
-        with open(path, "rb") as f:
-            wav = f.read()
-    finally:
-        os.unlink(path)
-    return _wav_to_pcm16k(wav)
+    from . import diagnostics as diag
+    from .presenter import speak
+    pcm = speak(text)
+    diag.meta(voice_model="Max", voice_provider="OmniVoice (bundled profile)")
+    return pcm
 
 
 def stream(text: str, leveler: Leveler | None = None) -> Iterator[bytes]:

@@ -4,7 +4,11 @@
 
 Ask a question at the console, say “Hey Max”, or show Max something through your webcam. Tune the on-air personality, change the broadcast effects and export audio from the same local dashboard.
 
-This edition uses Windows speech with adjustable effects. It does not include a cloned voice, personal profile, or Unreal character. No VoiceStudio installation or API key is needed. The initial setup downloads several GB. The ZIP contains the source and a Windows launcher.
+**Max’s voice is included.** No VoiceStudio, paid API key or Unreal installation is required. The ZIP contains the launcher, source and a reusable voice profile. On first launch, setup downloads the [OmniVoice model](https://huggingface.co/k2-fsa/OmniVoice) (about 3.3 GB), plus Python packages and local AI models. Compatible NVIDIA systems can download another 3.2 GiB for accelerated speech. CPU synthesis can be slow.
+
+**Upgrading from beta 1?** Stop the existing server and close its launcher first. Extract this version to a fresh folder. Otherwise the launcher may connect to the older Windows voice.
+
+**Voice data** lives in `brain/presenter.npz`. It contains encoded reference audio, its transcript and a loudness value. Anyone with the download can reuse this profile. No permission to redistribute the voice separately is implied.
 
 ## Start on Windows 11 x64
 
