@@ -6,7 +6,7 @@
 
 [**⬇ Max Full · 1.5 MB setup**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Full-Setup.zip) &nbsp; · &nbsp; [**⬇ Max Lite · 255 KB**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip) &nbsp; · &nbsp; [**▶ Hear Max · 8 sec WAV**](https://raw.githubusercontent.com/russellmcg/max-studio-85/main/docs/max.wav) &nbsp; · &nbsp; [Release notes & checksum](https://github.com/russellmcg/max-studio-85/releases/latest)
 
-Windows 11 x64 &nbsp; / &nbsp; Beta 3 &nbsp; / &nbsp; Voice included &nbsp; / &nbsp; No paid API key
+Windows 11 x64 &nbsp; / &nbsp; Beta 4 &nbsp; / &nbsp; Voice included &nbsp; / &nbsp; No paid API key
 
 </div>
 
@@ -35,7 +35,7 @@ Radio. Same voice, same questionable judgment, dramatically smaller wardrobe bud
 
 <br clear="right">
 
-**Choose one of the two downloads above.** The large `Max-Full-Windows.zip` under release assets is the base runtime package. Start with `Max-Full-Setup.zip` for the latest webcam fixes. If you already have the big ZIP, place it beside **Start Max.cmd** before first launch to skip that download.
+**Choose one of the two downloads above.** Full setup uses the [pinned beta 3 runtime](https://github.com/russellmcg/max-studio-85/releases/download/v0.1.0-beta.3/Max-Full-Windows.zip) and includes the webcam fixes and automatic updater. You don’t need to download the runtime separately. If you already have the big ZIP, place it beside **Start Max.cmd** before first launch to skip that download.
 
 Both editions include the same local voice, effects, chat and optional webcam. Both download several GB on first run. Stop the previous edition and exit its launcher before switching. The automatic GitHub source archives do not include the compiled renderer.
 
@@ -73,7 +73,18 @@ You’ll need internet for setup, Windows Package Manager (App Installer) and ro
 
 The included Max profile works without VoiceStudio. The [OmniVoice model](https://huggingface.co/k2-fsa/OmniVoice) adds about 3.3 GB. Compatible NVIDIA systems may download another 3.2 GiB for GPU acceleration. CPU speech synthesis can be slow. Webcam vision is optional and needs its own model.
 
-**Upgrading?** Shut down the same edition and back up its folder. For this beta’s Full setup, extract over the existing Max-Full folder so Start Max.cmd stays in the same place. The setup reuses the runtime, local models and existing preferences. Use a separate folder when switching editions. Shared preferences, including microphone settings, can carry over.
+## Automatic updates
+
+> **MAX** &nbsp; “Management says I need to work on myself. Fine. Every six hours.”
+
+**Already have beta 3 or earlier?** Make a backup and exit Max completely. Download the current **same edition** once using the links above. Extract over your existing installation so the new **Start Max.cmd** replaces the old one. Keep the existing folder and its contents. Open Max again. Full reuses the installed runtime, and both editions keep your local models and settings.
+
+Starting in beta 4, the launcher checks this repository's latest release in the background at startup and every six hours. **System log → Automatic updates** shows the installed build and check status. When a signed update is ready, Max installs it on the next full launch. He won’t cut off a conversation. For Full, use **Restart Max** in the tray. For Lite, close the launcher and reopen **Start Max.cmd**. The dashboard’s server restart alone doesn’t restart the launcher.
+
+- Max checks the signature and SHA-256 digest before installing. If a file replacement fails, Max tries to restore the previous files. An interrupted installation is recovered on launch.
+- The updater replaces approved application code only. It leaves settings, presets, memory, models, voice profiles and the renderer alone. Keep a copy of any changes you make to application source files.
+- An offline PC can keep using the installed build. To pause checks and installation, create an empty `disable-updates.txt` beside **Start Max.cmd**. Remove it and reopen Max to resume.
+- Runtime, dependency or updater changes may need a new installer. The `-Update.zip` files and `Max-Updates.json` on the release page are for Max to use automatically.
 
 **Returning to Studio?** Run **Start Max.cmd** again. If the browser doesn’t open, visit [the local console](http://127.0.0.1:8866/). If the server is stopped, click **Start server**.
 

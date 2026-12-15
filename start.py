@@ -65,6 +65,8 @@ def main():
     launcher.main()
 
 if __name__ == "__main__":
+    import max_update
+    max_update.boot()
     try:
         main()
     except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:

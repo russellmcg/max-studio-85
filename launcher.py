@@ -33,6 +33,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 # The environment as this was started, before brain.config copies server/.env into it. Each brain gets this one,
 # so it reads .env itself, fresh: with the copy, a key changed in .env stayed the old one until the launcher restarted.
+import max_update
+if __name__ == "__main__" and max_update.EDITION == "Lite":
+    max_update.boot()
 LAUNCH_ENV = dict(os.environ)
 from brain import characters, config, faces, settings  # noqa: E402  (all standard-library only)
 
@@ -343,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(200, "application/javascript", (HERE / "fx_assets/max_headroom_panel.js").read_bytes())
         if url.path == "/launcher/state":
             # with the active personality's name, so an open page follows a switch or a rename without a reload
-            return self._json(200, {**brain.state(), "name": active_name()})
+            return self._json(200, {**brain.state(), "name": active_name(), "updates": max_update.status()})
         if url.path == "/launcher/log":
             try:
                 after = int((q.get("after") or ["0"])[0])
@@ -530,6 +533,7 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     srv = ThreadingHTTPServer((BIND, PORT), Handler)
     srv.daemon_threads = True
+    max_update.monitor()
     print(f"{config.ROBOT_NAME} dashboard: http://localhost:{PORT}/  (this computer only)")
     if os.environ.get("ROCKY_START_BRAIN") == "1":
         brain.start()

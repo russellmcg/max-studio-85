@@ -37,3 +37,6 @@ performance/
 *.png
 .venv*/
 local-data/
+
+.max-updates/
+disable-updates.txt

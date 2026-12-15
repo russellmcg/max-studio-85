@@ -858,6 +858,7 @@ action('run',async()=>{let d=await call({op:'bench',component:g('kind').value,co
 for(const type of ['json','csv'])action(type,async()=>{let rows=[],offset=0;while(true){let d=await call({limit:500,offset});rows.push(...d.rows);if(d.rows.length<500)break;offset+=500}let keys=['id','wall_ns','method','status','question','response','events','ms','spans','meta','usage'];let q=v=>{v=typeof v==='object'?JSON.stringify(v):String(v??'');return '"'+(/^[=+@-]/.test(v)?"'":'')+v.replace(/"/g,'""')+'"'};let blob=new Blob([type==='json'?JSON.stringify(rows,null,2):[keys.join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')]);let a=el('a','');a.href=URL.createObjectURL(blob);a.download='max-diagnostics.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 document.getElementById('t-diag').addEventListener('click',()=>setTimeout(refresh,0));setInterval(refresh,1200)})();</script></section>
   <section role="tabpanel" id="p-log" aria-labelledby="t-log" hidden>
+    <div class="card"><h2 class="label">Automatic updates</h2><p class="hint" id="max-update" aria-live="polite">Checking release status…</p></div>
     <div class="card">
       <h2 class="label"><span>Server output</span><span class="sub" id="lognote"></span></h2>
       <pre class="log" id="log" tabindex="0" aria-label="server output"></pre>
@@ -1487,6 +1488,7 @@ document.getElementById('t-diag').addEventListener('click',()=>setTimeout(refres
       const s = await r.json();
       server = { launcher: true, running: s.running || s.external, external: s.external, uptime: s.uptime_s };
       setRobotName(s.name);
+      if (s.updates && $("max-update").textContent !== s.updates) $("max-update").textContent = s.updates;
     } catch { server = { launcher: false, running: true }; }   // served by the brain itself: it's running
     $("serverbox").hidden = !server.launcher;
     $("nolauncher").hidden = server.launcher;
