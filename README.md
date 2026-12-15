@@ -1,28 +1,51 @@
-# Max | Broadcast Studio 85
+<div align="center">
 
-**[Download for Windows](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip)** · Windows 11 x64 · Beta
+# MAX · BROADCAST STUDIO 85
 
-Ask a question at the console, say “Hey Max”, or show Max something through your webcam. Tune the on-air personality, change the broadcast effects and export audio from the same local dashboard.
+**A local Windows voice assistant with the confidence of a man who owns the network.**
 
-**Max’s voice is included.** No VoiceStudio, paid API key or Unreal installation is required. The ZIP contains the launcher, source and a reusable voice profile. On first launch, setup downloads the [OmniVoice model](https://huggingface.co/k2-fsa/OmniVoice) (about 3.3 GB), plus Python packages and local AI models. Compatible NVIDIA systems can download another 3.2 GiB for accelerated speech. CPU synthesis can be slow.
+[**⬇ Download Max for Windows**](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip) &nbsp; · &nbsp; [**▶ Hear Max · 8 sec WAV**](https://raw.githubusercontent.com/russellmcg/max-studio-85/main/docs/max.wav) &nbsp; · &nbsp; [Release notes & checksum](https://github.com/russellmcg/max-studio-85/releases/latest)
 
-**Upgrading from beta 1?** Stop the existing server and close its launcher first. Extract this version to a fresh folder. Otherwise the launcher may connect to the older Windows voice.
+Windows 11 x64 &nbsp; / &nbsp; Beta 2 &nbsp; / &nbsp; Voice included &nbsp; / &nbsp; No paid API key
 
-**Voice data** lives in `brain/presenter.npz`. It contains encoded reference audio, its transcript and a loudness value. Anyone with the download can reuse this profile. No permission to redistribute the voice separately is implied.
+</div>
 
-## Start on Windows 11 x64
+> **MAX** &nbsp; “I was built to run a global television network. So far I’ve identified a coffee mug and told a man what day it is.”
 
-1. Download **Max-Studio-85-Windows.zip**.
-2. Choose **Extract All**. Use a writable folder you trust, such as Documents. Open the extracted folder.
-3. Double-click **Start Max.cmd**. Check and approve any installation prompts. Leave the terminal open.
-4. When Studio opens, type “Tell me a joke” and click **Ask Max**. **Say it** reads your words aloud instead.
-5. To use speech, turn **Microphone** on. Allow the first speech model downloads to finish, then say “Hey Max, tell me a joke.”
+![Broadcast Studio 85 dashboard with Max’s sunset test card, microphone, speaker, webcam, audio monitor and chat controls](docs/studio.png)
 
-The first launch requires internet, Windows Package Manager (App Installer), and several GB of disk space. Setup installs uv and Ollama if missing, provisions Python 3.13 in .venv and downloads qwen3:4b-instruct. An existing installation is reused. No paid key or Unreal Editor is required for default chat. Inference speed varies by CPU, GPU and RAM.
+Talk to Max, type a question, or hold something up to your webcam. He can look things up online, read a script in his broadcast voice and occasionally lose a brief but spirited argument with a syllable.
 
-## Everyday use
+This Windows edition is the **voice and studio console** shown above. It runs in your browser on your own PC. The animated Unreal character is a separate project.
 
-Open **Start Max.cmd** again to return to Studio. If a tab does not open, visit http://127.0.0.1:8866/. If the server is stopped, click Start server. Use Voice & effects to audition and export WAVs. Use Personality to change the speaking style, examples, greeting and sign-off. Save to apply changes to the next conversation turn.
+## Get on the air
+
+1. **[Download the Windows ZIP](https://github.com/russellmcg/max-studio-85/releases/latest/download/Max-Studio-85-Windows.zip)** and choose **Extract All**. Use a writable folder such as Documents.
+2. Open the extracted folder and double-click **Start Max.cmd**. Review the installation prompts and leave the terminal open. The first launch downloads several GB. The ZIP is small because we couldn’t fit the whole station in the elevator.
+3. When Studio opens, type **Give me a dramatic news bulletin about my missing left sock** and click **Ask Max**.
+4. For hands-free chat, select your microphone in **Devices & AI**, turn **Microphone** on and let speech recognition load. Say **“Hey Max”** and wait for the greeting.
+
+**Ask Max** starts a conversation. **Say it** reads exactly what you type. Choose carefully if you’ve just pasted your resignation letter.
+
+## Tonight’s programming
+
+| Show | Try it |
+| --- | --- |
+| The morning report | Ask “Hey Max, what’s the weather in Chicago?” |
+| Investigative journalism | Ask “Who invented the remote control?” Then try “Tell me more.” |
+| Mystery object theater | Turn on **Webcam**, wait for **Vision ready**, hold up an object and ask “What am I holding?” |
+| Technical difficulties | Open **Voice & effects**. Dial up the stutter and pitch jumps, preview the result and export a WAV. |
+| A meeting with management | Open **Personality** and change Max’s greeting, speaking style or sign-off. Save to apply it to the next turn. |
+
+## Before the first broadcast
+
+You’ll need internet for setup, Windows Package Manager (App Installer) and room for several GB of downloads. Setup installs uv and Ollama if missing, provisions Python 3.13 in `.venv` and downloads Qwen 3 4B Instruct for chat. It reuses existing installations where possible.
+
+The included Max profile works without VoiceStudio. The [OmniVoice model](https://huggingface.co/k2-fsa/OmniVoice) adds about 3.3 GB. Compatible NVIDIA systems may download another 3.2 GiB for GPU acceleration. CPU speech synthesis can be slow. Webcam vision is optional and needs its own model.
+
+**Upgrading from beta 1?** Stop Studio and exit the old launcher first. Extract beta 2 to a fresh folder so you don’t reconnect to the old Windows voice.
+
+**Returning to Studio?** Run **Start Max.cmd** again. If the browser doesn’t open, visit [the local console](http://127.0.0.1:8866/). If the server is stopped, click **Start server**.
 
 ## Optional webcam
 
@@ -36,11 +59,13 @@ Click Stop in Studio to stop the brain. Press Ctrl+C in the launcher to exit. If
 
 ## Privacy and storage
 
+**The included voice is reusable.** `brain/presenter.npz` contains encoded reference speech, the corresponding transcript and a loudness value. No permission to redistribute the voice separately is implied.
+
 The microphone starts off and remembers your choice. Speech recognition and default chat run locally. Online searches and live questions can send queries to third-party services including Wikipedia, Bing, ESPN and news feeds. Conversation text logging and detailed lookup audits default to off. Local sessions can show conversation text in the browser and terminal. Keep computer controls off unless you want to grant access. Do not publish a folder you have used without reviewing its contents.
 
 Settings are stored next to the app and in %LOCALAPPDATA%\MaxStudioPublic. The app uses loopback ports 8865–8867 and Ollama on 11434. To uninstall, stop Studio and delete the extracted app folder. The shared Ollama installation, models, uv, caches and local profile are separate.
 
-## Troubleshooting
+## Please stand by · troubleshooting
 
 - If winget is missing, install or update Microsoft App Installer, then reopen the launcher. If setup cannot find uv or Ollama, install them from https://docs.astral.sh/uv/ and https://ollama.com/download/windows and reopen the launcher.
 - If chat is unavailable, open Ollama and run `ollama pull qwen3:4b-instruct` in PowerShell.
@@ -51,3 +76,7 @@ Settings are stored next to the app and in %LOCALAPPDATA%\MaxStudioPublic. The a
 ## Credits and licensing
 
 Derived from [Casey’s desk-robot](https://github.com/cgro00/desk-robot). Its MIT notice is included in LICENSE-desk-robot.txt. This distribution includes independent changes to the studio, speech processing and local conversation engine. Third-party software and model weights are downloaded separately under their respective terms. See requirements.txt, [uv](https://github.com/astral-sh/uv), [Ollama](https://github.com/ollama/ollama), [Qwen](https://ollama.com/library/qwen3:4b-instruct) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper).
+
+---
+
+*We now return you to your regularly scheduled procrastination.*
