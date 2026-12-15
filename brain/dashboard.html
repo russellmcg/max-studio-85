@@ -1,0 +1,2330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Max · Broadcast Studio 85</title>
+<meta name="referrer" content="no-referrer">
+<style>
+  :root {
+    --void: #06080d;
+    --panel: #0d121b;
+    --panel-2: #111826;
+    --well: #090c13;           /* recessed: inputs, screens, the sound strip */
+    --line: #1d2533;
+    --line-strong: #2c3648;
+    --ink: #ece6d9;
+    --muted: #8a94a6;
+    --astro: #ff4a3d;          /* astrophage: attention, and Max's voice while he speaks */
+    --astro-glow: rgba(255, 74, 61, .35);
+    --amber: #f2b45c;          /* warm hull light: Max's side of things */
+    --amber-dim: rgba(242, 180, 92, .16);
+    --amber-glow: rgba(242, 180, 92, .38);
+    --ok: #8fd19e;
+    --glass: rgba(13, 18, 27, .6);       /* --panel, see-through: panels over the sky */
+    --glass-edge: rgba(70, 84, 108, .55);
+    /* System fonts only: the page makes no requests beyond this computer. */
+    --display: "Avenir Next", "Helvetica Neue", sans-serif;
+    --body: "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", Menlo, monospace;
+    /* the hull plate shape: top-left and bottom-right corners cut off */
+    --c: 14px;
+    --plate: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+    --plate-in: polygon(calc(var(--c) - .4px) 0, 100% 0, 100% calc(100% - var(--c) + .4px), calc(100% - var(--c) + .4px) 100%, 0 100%, 0 calc(var(--c) - .4px));
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink); background: var(--void);
+    font: 14px/1.5 var(--body); accent-color: var(--amber);
+  }
+  /* the animated sky (the first script draws it), behind everything */
+  #sky { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; pointer-events: none; }
+  /* a faint deck grid, fading out below the header */
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+    background: linear-gradient(rgba(242,180,92,.045) 1px, transparent 1px) 0 0 / 48px 48px,
+                linear-gradient(90deg, rgba(242,180,92,.045) 1px, transparent 1px) 0 0 / 48px 48px;
+    mask-image: linear-gradient(to bottom, #000, transparent 55vh); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 55vh); }
+  a { color: var(--amber); }
+  code { font: 12px var(--mono); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .visually-hidden { position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap; }
+
+  .console { max-width: 1260px; margin: 0 auto; padding: 22px 24px 56px; }
+
+  /* ── header: Max's face, his vitals, the server ───────────────────── */
+  .bridge { display: flex; align-items: center; justify-content: space-between; gap: 18px 30px; flex-wrap: wrap; padding: 4px 0 22px; }
+  .ident { display: flex; align-items: center; gap: 22px; }
+  .side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+  .side .server { order: -1; }
+  .bezel { position: relative; flex: none; padding: 7px; background: var(--well); border: 1px solid rgba(242,180,92,.45);
+           border-radius: 14px; box-shadow: 0 0 0 4px rgba(242,180,92,.06), 0 0 28px rgba(242,180,92,.18), inset 0 0 18px rgba(0,0,0,.8);
+           transition: border-color .4s, box-shadow .4s; }
+  .bezel canvas { display: block; width: 192px; height: 96px; image-rendering: pixelated; border-radius: 6px;
+                  animation: poweron .9s cubic-bezier(.2,.8,.2,1) both; }
+  .bezel::after { content: ""; position: absolute; inset: 7px; border-radius: 6px; pointer-events: none;
+                  background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px),
+                              radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.07), transparent 60%); }
+  .bezel.speaking { border-color: var(--astro); box-shadow: 0 0 0 4px rgba(255,74,61,.1), 0 0 34px var(--astro-glow), inset 0 0 18px rgba(0,0,0,.8); }
+  .bezel.dozing { border-color: var(--line-strong); box-shadow: inset 0 0 18px rgba(0,0,0,.8); }
+  @keyframes poweron {
+    0% { transform: scale(1, .02); filter: brightness(4); opacity: 0; }
+    35% { transform: scale(1, .02); filter: brightness(4); opacity: 1; }
+    70% { transform: scale(1, 1.04); filter: brightness(1.6); }
+    100% { transform: none; filter: none; }
+  }
+  .eyebrow { font: 10px var(--display); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 2px 0 2px; font: 600 34px/1.05 var(--display); letter-spacing: .26em; text-transform: uppercase;
+       text-shadow: 0 0 22px rgba(242,180,92,.28); }
+  .mood { font: 13px var(--mono); color: var(--amber); }
+  .mood .off { color: var(--muted); }
+
+  .vitals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; border: 1px solid var(--line);
+            background: var(--glass); clip-path: var(--plate); --c: 10px;
+            -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .vitals li { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 84px; padding: 10px 16px 10px 28px; }
+  .vitals li + li { border-left: 1px solid var(--line); }
+  .vitals li::before { content: ""; position: absolute; left: 13px; top: 15px; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+  .vitals li:has(.v.good)::before, .vitals li:has(.v.on)::before { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .vitals li:has(.v.warn)::before { background: var(--astro); box-shadow: 0 0 8px var(--astro); }
+  .k { font: 10px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .vitals .v { font: 500 14px var(--mono); color: var(--ink); white-space: nowrap; }
+  .v.warn { color: var(--astro); }
+  .v.good { color: var(--amber); }
+
+  .server { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font: 500 12px var(--mono); padding: 7px 13px; border-radius: 999px;
+          border: 1px solid var(--line-strong); color: var(--muted); background: rgba(9,12,19,.6); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.on { color: var(--ink); border-color: rgba(242,180,92,.5); }
+  .pill.on::before { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .pill.busy::before { background: var(--amber); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* ── tabs: a mode selector with a sliding light ─────────────────────── */
+  .tabs { position: relative; display: flex; gap: 2px; width: max-content; max-width: 100%; margin: 0 0 22px; padding: 4px;
+          background: rgba(9,12,19,.7); border: 1px solid var(--line-strong); border-radius: 999px; overflow-x: auto; scrollbar-width: none;
+          -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .tabs [role=tab] { position: relative; z-index: 1; font: 600 11px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+                     background: none; border-radius: 999px; padding: 9px 20px; clip-path: none; transition: color .25s; }
+  .tabs [role=tab]::before { display: none; }
+  .tabs [role=tab]:hover { color: var(--ink); }
+  .tabs [role=tab][aria-selected=true] { color: var(--void); }
+  .tabglow { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: var(--amber);
+             box-shadow: 0 0 18px var(--amber-glow), inset 0 1px 0 rgba(255,255,255,.35);
+             transition: translate .35s cubic-bezier(.3,1.3,.5,1), width .35s cubic-bezier(.3,1.3,.5,1); }
+  [role=tabpanel][hidden] { display: none; }
+
+  /* ── layout ─────────────────────────────────────────────────────────── */
+  .deck { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); gap: 20px; align-items: start; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .deck, .grid2 { grid-template-columns: 1fr; } }
+
+  .label { margin: 0 0 14px; font: 600 10px var(--display); letter-spacing: .28em; text-transform: uppercase; color: var(--ink);
+           display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+  .label > span:first-child::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 10px; vertical-align: 1px;
+                                      background: var(--amber); transform: rotate(45deg); box-shadow: 0 0 8px var(--amber-glow); }
+  .label .sub { font: 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .label .sub::before { display: none; }
+  h3.label { color: var(--muted); }
+
+  /* a hull plate: the 1px edge is the plate's own colour showing round an inset panel, so it follows the cut corners */
+  .card { position: relative; isolation: isolate; background: var(--glass-edge); clip-path: var(--plate); padding: 18px 20px;
+          -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+  .card::before { content: ""; position: absolute; inset: 1px; z-index: -1; clip-path: var(--plate-in);
+                  background: linear-gradient(180deg, rgba(242,180,92,.05), transparent 90px), var(--glass); }
+  .card::after { content: ""; position: absolute; top: 0; left: calc(var(--c) + 6px); width: 46px; height: 2px; background: var(--amber); opacity: .75; }
+  .stack > .card + .card { margin-top: 16px; }
+
+  /* ── stopped notice ─────────────────────────────────────────────────── */
+  .stopped { text-align: center; padding: 44px 24px 52px; }
+  .stopped canvas { display: block; width: 256px; height: 128px; margin: 0 auto 22px; image-rendering: pixelated; border-radius: 8px;
+                    border: 1px solid var(--line-strong); box-shadow: inset 0 0 18px rgba(0,0,0,.8); }
+  .stopped h2 { font: 600 15px var(--display); letter-spacing: .2em; text-transform: uppercase; margin: 0 0 10px; }
+  .stopped p { color: var(--muted); margin: 0 auto 20px; max-width: 46ch; }
+
+  /* ── viewport: the camera as a targeting display ────────────────────── */
+  .viewport { position: relative; aspect-ratio: 4 / 3; background: #000; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden;
+              transition: box-shadow .35s, border-color .35s; }
+  .viewport.speaking { border-color: var(--astro); box-shadow: 0 0 0 1px var(--astro), 0 0 46px var(--astro-glow); }
+  .viewport img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .viewport::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                     background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
+                                 radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45)); mix-blend-mode: normal; }
+  .corner { position: absolute; width: 22px; height: 22px; border: 2px solid var(--amber); pointer-events: none; opacity: .9;
+            filter: drop-shadow(0 0 4px var(--amber-glow)); }
+  .corner.tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+  .corner.tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; }
+  .corner.bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; }
+  .corner.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+  /* the reticle: dashed and idle, closing in amber when a face is locked */
+  .reticle { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; translate: -50% -50%; pointer-events: none;
+             border: 1px dashed rgba(236,230,217,.35); border-radius: 50%; transition: width .4s, height .4s, border-color .4s; }
+  .reticle::before, .reticle::after { content: ""; position: absolute; background: rgba(236,230,217,.45); transition: background .4s; }
+  .reticle::before { left: 50%; top: -10px; bottom: -10px; width: 1px; translate: -.5px 0;
+                     mask: linear-gradient(#000 0 10px, transparent 10px calc(100% - 10px), #000 0); -webkit-mask: linear-gradient(#000 0 10px, transparent 10px calc(100% - 10px), #000 0); }
+  .reticle::after { top: 50%; left: -10px; right: -10px; height: 1px; translate: 0 -.5px;
+                    mask: linear-gradient(90deg, #000 0 10px, transparent 10px calc(100% - 10px), #000 0); -webkit-mask: linear-gradient(90deg, #000 0 10px, transparent 10px calc(100% - 10px), #000 0); }
+  .viewport.locked .reticle { width: 54px; height: 54px; border: 2px solid var(--amber); box-shadow: 0 0 14px var(--amber-glow); animation: lock 1.6s ease-in-out infinite; }
+  .viewport.locked .reticle::before, .viewport.locked .reticle::after { background: var(--amber); }
+  @keyframes lock { 50% { box-shadow: 0 0 2px var(--amber-glow); } }
+  .viewport.dark .reticle { display: none; }
+  .hudtop { position: absolute; top: 12px; left: 44px; right: 44px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
+            font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--amber); }
+  .hudtop > span { background: rgba(6,8,13,.55); padding: 2px 8px; border-radius: 3px; }
+  .live::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--amber);
+                  box-shadow: 0 0 8px var(--amber); vertical-align: 0; animation: blink 1.6s infinite; }
+  .viewport.dark .hudtop { display: none; }
+  /* pan along the bottom edge, tilt up the right edge */
+  .gauge { position: absolute; pointer-events: none; --tick: rgba(236,230,217,.4); }
+  .gauge.pan { left: 25%; right: 25%; bottom: 12px; height: 12px;
+               background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 10%) bottom / 100% 5px no-repeat,
+                           linear-gradient(var(--tick), var(--tick)) center bottom / 1px 12px no-repeat; }
+  .gauge.tilt { top: 25%; bottom: 25%; right: 12px; width: 12px;
+                background: repeating-linear-gradient(180deg, var(--tick) 0 1px, transparent 1px 10%) right / 5px 100% no-repeat,
+                            linear-gradient(var(--tick), var(--tick)) right center / 12px 1px no-repeat; }
+  .gauge i { position: absolute; width: 0; height: 0; border: 6px solid transparent; filter: drop-shadow(0 0 4px var(--amber)); transition: left .2s, top .2s; }
+  .gauge.pan i { left: 50%; bottom: 7px; translate: -6px 0; border-top: 8px solid var(--amber); border-bottom: 0; }
+  .gauge.tilt i { top: 50%; right: 7px; translate: 0 -6px; border-left: 8px solid var(--amber); border-right: 0; }
+  .viewport.dark .gauge { display: none; }
+  .readout { position: absolute; left: 14px; bottom: 32px; display: flex; gap: 14px; font: 12px var(--mono); color: var(--amber);
+             background: rgba(6,8,13,.55); padding: 4px 8px; border-radius: 3px; }
+  .readout .off { color: var(--muted); }
+  .nocam { position: absolute; inset: 0; display: none; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; padding: 24px;
+           color: var(--muted); font: 13px var(--mono);
+           background: repeating-radial-gradient(circle at 50% 50%, transparent 0 38px, rgba(242,180,92,.06) 38px 39px), var(--void); }
+  .nocam::before { content: ""; width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(242,180,92,.25); border-top-color: var(--amber);
+                   animation: spin 1.4s linear infinite; }
+  @keyframes spin { to { rotate: 1turn; } }
+  .viewport.dark .nocam { display: flex; }
+  .viewport.dark img { visibility: hidden; }
+
+  /* ── hearing ────────────────────────────────────────────────────────── */
+  .sonar { position: relative; height: 96px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+           background: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 100% 16px, var(--well); }
+  .sonar canvas { display: block; width: 100%; height: 100%; }
+  .sonar-state { font: 600 10px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .sonar-state.hot { color: var(--amber); text-shadow: 0 0 10px var(--amber-glow); }
+  .sonar-state.astro { color: var(--astro); text-shadow: 0 0 10px var(--astro-glow); }
+  .line { display: grid; grid-template-columns: 70px 1fr; gap: 10px; margin: 12px 0 0; align-items: baseline; }
+  .line .who { font: 10px var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+  .line.said .who { color: var(--amber); }
+  .line .text { color: var(--ink); min-height: 1.4em; }
+  .line .text:empty::before { content: "—"; color: var(--muted); }
+  /* the conversation as transmissions: yours plain, his lit */
+  .chat .line { margin: 10px 0 0; padding: 9px 12px; border-left: 2px solid var(--line-strong); background: rgba(255,255,255,.02); }
+  .chat .line.said { border-left-color: var(--amber); background: rgba(242,180,92,.07); transition: border-color .3s, background .3s; }
+  .chat .line.said.talking { border-left-color: var(--astro); background: rgba(255,74,61,.07); }   /* red while he speaks */
+  .line .text .now { color: var(--amber); text-shadow: 0 0 10px var(--amber-glow); }
+  .line .text.typing::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: 4px; vertical-align: -.18em;
+                            background: currentColor; opacity: .7; animation: blink 1s steps(1) infinite; }
+
+  /* ── controls ───────────────────────────────────────────────────────── */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .field { display: grid; grid-template-columns: 52px 1fr 54px; gap: 12px; align-items: center; margin: 10px 0; }
+  .field .v { font: 13px var(--mono); color: var(--amber); text-align: right; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; --p: 50%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--amber) var(--p), var(--line-strong) var(--p)); box-shadow: 0 0 10px rgba(242,180,92,.12); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line-strong); }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--amber); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--void);
+    border: 3px solid var(--amber); box-shadow: 0 0 0 4px rgba(242,180,92,.12), 0 0 12px var(--amber-glow); cursor: grab; transition: box-shadow .15s, scale .15s; }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--void); border: 3px solid var(--amber); cursor: grab; }
+  input[type=range]:hover::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgba(242,180,92,.18), 0 0 16px var(--amber-glow); }
+  input[type=range]:active::-webkit-slider-thumb { scale: 1.15; cursor: grabbing; }
+
+  /* buttons are small hull plates too */
+  button { --bd: var(--line-strong); --bg: var(--panel-2); --fg: var(--ink); --c: 7px;
+           position: relative; isolation: isolate; font: 600 12px var(--body); letter-spacing: .04em; color: var(--fg);
+           background: var(--bd); border: 0; clip-path: var(--plate); padding: 8px 14px; cursor: pointer;
+           transition: color .15s, background .15s, translate .1s; }
+  button::before { content: ""; position: absolute; inset: 1px; z-index: -1; clip-path: var(--plate-in); background: var(--bg); transition: background .15s; }
+  button:hover { --bd: var(--amber); }
+  button:hover::before { background: linear-gradient(0deg, var(--amber-dim), transparent 70%), var(--bg); }
+  button:active { translate: 0 1px; }
+  button.active, button.primary { --bd: var(--amber); --bg: var(--amber); --fg: var(--void); }
+  button.active:hover::before, button.primary:hover::before { background: #f6c477; }
+  button.astro:hover { --bd: var(--astro); --fg: var(--astro); }
+  button.astro:hover::before { background: linear-gradient(0deg, rgba(255,74,61,.14), transparent 70%), var(--bg); }
+  button:disabled { opacity: .45; cursor: default; translate: none; }
+  button:disabled:hover { --bd: var(--line-strong); }
+  button:focus-visible { outline: none; --bd: var(--ink); }
+
+  /* the face picker: each emotion as a little screen */
+  .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; }
+  .faces button { --bg: var(--well); display: grid; gap: 6px; min-width: 0; padding: 7px 7px 6px; text-transform: capitalize;
+                  font: 600 10px var(--display); letter-spacing: .12em; color: var(--muted); }
+  .faces button canvas { display: block; width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; border-radius: 2px; opacity: .78; transition: opacity .2s; }
+  .faces button:hover canvas, .faces button:focus-visible canvas { opacity: 1; }
+  .faces button.active { --bg: var(--well); --fg: var(--amber); }
+  .faces button.active::before { background: linear-gradient(0deg, var(--amber-dim), transparent 80%), var(--well); }
+  .faces button.active canvas { opacity: 1; }
+  .faces.plain button { padding: 8px 6px; font: 600 12px var(--body); letter-spacing: .04em; color: var(--ink); }
+  .faces.plain button.active { --bg: var(--amber); --fg: var(--void); }
+
+  input[type=text], input[type=search], input[type=time], #fx-seed, select {
+    font: 14px var(--body); color: var(--ink); background: var(--well); border: 1px solid var(--line-strong); border-radius: 3px; padding: 8px 10px;
+    transition: border-color .15s, box-shadow .15s; }
+  input[type=text]:focus, input[type=search]:focus, input[type=time]:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(242,180,92,.14), 0 0 14px rgba(242,180,92,.12); }
+  input[type=text], input[type=search] { flex: 1; min-width: 120px; }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+  .hint { margin: 6px 0 0; font: 12px var(--body); color: var(--muted); }
+  .focusquiet strong { color: var(--ink); font-weight: 600; }
+
+  /* switches and lamps instead of the browser's boxes */
+  input[type=checkbox] { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 32px; height: 18px; margin: 0;
+    border-radius: 9px; background: var(--well); border: 1px solid var(--line-strong); cursor: pointer; transition: background .2s, border-color .2s; }
+  input[type=checkbox]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--muted); transition: translate .2s cubic-bezier(.3,1.4,.5,1), background .2s, box-shadow .2s; }
+  input[type=checkbox]:checked { background: rgba(242,180,92,.22); border-color: var(--amber); }
+  input[type=checkbox]:checked::before { translate: 14px 0; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  input[type=radio] { -webkit-appearance: none; appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border-radius: 50%;
+    border: 1px solid var(--line-strong); background: var(--well); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  input[type=radio]:checked { border-color: var(--amber); background: radial-gradient(circle, var(--amber) 0 3.5px, transparent 4.5px), var(--well);
+    box-shadow: 0 0 10px var(--amber-glow); }
+  input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  /* ── settings ───────────────────────────────────────────────────────── */
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  /* legends float so they sit inside the box, not on its border */
+  fieldset > legend { float: left; width: 100%; padding: 0; }
+  fieldset > legend + * { clear: both; }
+  .set { display: grid; gap: 6px; padding: 12px 0; }
+  .set ~ .set { border-top: 1px dashed var(--line); }
+  .set > .k, .set > label.k, .set > legend.k { padding: 0; margin-bottom: 2px; }
+  .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choices label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px 6px 9px; border: 1px solid var(--line);
+                   border-radius: 999px; background: var(--well); transition: border-color .15s, background .15s; }
+  .choices label:hover { border-color: var(--line-strong); }
+  .choices label:has(:checked) { border-color: rgba(242,180,92,.6); background: var(--amber-dim); }
+  .check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; margin: 2px 0; }
+  .slide { display: grid; grid-template-columns: 1fr 64px; gap: 12px; align-items: center; }
+  .slide output { font: 13px var(--mono); color: var(--amber); text-align: right; }
+  .times { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .badge { font: 10px var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); border: 1px solid rgba(242,180,92,.5);
+           border-radius: 3px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+  .saved { font: 11px var(--mono); color: var(--muted); letter-spacing: 0; text-transform: none; transition: color .3s; }
+  .saved.ok { color: var(--ok); }
+  .saved.ok::before { content: "✓ "; }
+  .results { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+  .results button { width: 100%; text-align: left; font-weight: 400; }
+  .here { font: 13px var(--mono); color: var(--amber); }
+  details.adv { margin-top: 18px; }
+  details.adv > summary { cursor: pointer; font: 600 10px var(--display); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); padding: 6px 0;
+                          list-style: none; display: flex; align-items: center; gap: 10px; }
+  details.adv > summary::-webkit-details-marker { display: none; }
+  details.adv > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+                                  rotate: -45deg; transition: rotate .2s; }
+  details.adv[open] > summary::before { rotate: 45deg; }
+  details.adv > summary:hover { color: var(--ink); }
+  .notice { margin: 0 0 16px; padding: 10px 14px; border: 1px solid rgba(242,180,92,.45); border-left-width: 3px; border-radius: 3px; background: var(--amber-dim); }
+  .notice[hidden] { display: none; }
+
+  /* ── faces ──────────────────────────────────────────────────────────── */
+  canvas.oled { display: block; width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #0a0d14; border-radius: 3px; }
+  .packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .packcard, .facecard { --bg: var(--well); display: grid; gap: 6px; padding: 9px; text-align: left; }
+  .packcard[aria-pressed=true], .facecard[aria-pressed=true] { --bd: var(--amber); }
+  .packcard[aria-pressed=true]::before, .facecard[aria-pressed=true]::before { background: linear-gradient(0deg, var(--amber-dim), transparent 70%), var(--well); }
+  .packcard .pname { font: 600 13px var(--body); }
+  .packcard .ptags { font: 11px var(--mono); color: var(--muted); }
+  .packcard .ptags.on { color: var(--amber); }
+  .facecard span { font: 10px var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .facecard[aria-pressed=true] span { color: var(--amber); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+  .facedeck { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 18px; align-items: start; margin-top: 18px; }
+  @media (max-width: 900px) { .facedeck { grid-template-columns: 1fr; } }
+  /* the big preview stays in view while the sliders below it scroll */
+  .pinned { position: sticky; top: 0; z-index: 1; background: #0f1520; margin: -17px -19px 0; padding: 17px 19px 12px;
+            border-bottom: 1px solid var(--line); clip-path: polygon(calc(var(--c) - 1px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--c) - 1px)); }
+  .pinned canvas.oled { border: 1px solid var(--line-strong); box-shadow: 0 0 24px rgba(242,180,92,.1), inset 0 0 18px rgba(0,0,0,.8); }
+  .fxboxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 12px; }
+  .fxboxes label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .linkish { color: var(--amber); cursor: pointer; text-decoration: underline; }
+  .linkish:focus-within { outline: 2px solid var(--amber); outline-offset: 2px; }
+  textarea { font: 14px var(--body); color: var(--ink); background: var(--well); border: 1px solid var(--line-strong); border-radius: 3px;
+             padding: 8px 10px; width: 100%; resize: vertical; }
+
+  /* ── personalities ──────────────────────────────────────────────────── */
+  .charform { margin-top: 6px; }
+  .charform .grid2 { gap: 8px 28px; }
+  .charform .lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .charform .lines label { display: grid; gap: 4px; font: 12px var(--body); color: var(--muted); }
+  .hint.warn { color: var(--astro); }
+
+  /* ── log ────────────────────────────────────────────────────────────── */
+  .log { position: relative; height: min(62vh, 640px); overflow: auto; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px;
+         background: repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px), #05070b;
+         font: 12px/1.6 var(--mono); color: #cfd6e2; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: inset 0 0 30px rgba(0,0,0,.6); }
+  .log .mark { color: var(--amber); text-shadow: 0 0 8px var(--amber-glow); }
+  .log .me { color: var(--muted); }
+  .log .err { color: var(--astro); }
+  .cmd { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  .cmd::before { content: ">"; font: 600 15px var(--mono); color: var(--amber); }
+  .cmd input { font-family: var(--mono); }
+
+  /* ── toast (popover="manual": stays up until the timer hides it) ──────── */
+  .toast { position: fixed; inset: auto auto 22px 50%; translate: -50% 8px; margin: 0; background: var(--panel-2); border: 1px solid var(--line-strong);
+           border-left: 3px solid var(--amber); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 24px rgba(242,180,92,.12);
+           font: 13px var(--mono); padding: 9px 16px; border-radius: 3px; opacity: 0;
+           transition: opacity .2s, translate .25s, display .2s allow-discrete, overlay .2s allow-discrete; }
+  .toast:popover-open, .toast.show { opacity: 1; translate: -50% 0; }
+  @starting-style { .toast:popover-open { opacity: 0; translate: -50% 8px; } }
+  .toast:not([popover]) { pointer-events: none; }
+  .toast.err { border-color: var(--astro); color: var(--astro); }
+
+  @media (max-width: 640px) {
+    .console { padding: 16px 16px 44px; }
+    .ident { gap: 14px; }
+    .bezel { padding: 5px; border-radius: 11px; }
+    .bezel canvas { width: 128px; height: 64px; }
+    .bezel::after { inset: 5px; }
+    h1 { font-size: 24px; }
+    .vitals { width: 100%; }
+    .vitals li { flex: 1 1 33%; min-width: 0; padding: 8px 10px 8px 24px; }
+    .vitals li::before { left: 10px; top: 13px; }
+    .vitals li:nth-child(4) { border-left: 0; }
+    .vitals li:nth-child(n+4) { border-top: 1px solid var(--line); }
+    .tabs [role=tab] { padding: 9px 13px; letter-spacing: .16em; }
+    .hudtop { left: 12px; right: 12px; top: 40px; }
+    .reticle { width: 56px; height: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+<style>:root{--void:#101013;--glass:#1c1d21;--glass-edge:#38393e;--panel:#1c1d21;--panel-2:#242529;--well:#101114;--line:#34353a;--line-strong:#48494f;--amber:#ffca59;--muted:#acadb5;--ink:#f3f0e8;--display:"Segoe UI",Arial,sans-serif;--body:"Segoe UI",Arial,sans-serif;--mono:Consolas,monospace;--c:0px}
+body{background:#101013;color:var(--ink)}
+body:before{content:"";display:block;height:5px;background:linear-gradient(90deg,#ffca59 0 31%,#ff8153 31% 49%,#f54f8d 49% 68%,#976bf8 68% 79%,#45dcca 79%)}
+.console{max-width:1300px;padding:26px 36px 50px}
+.bridge{padding:0 0 24px;gap:22px}
+.brand,.rack85,.strip85,#equipment85{display:flex;align-items:center;gap:16px}
+.brand{margin-right:auto}
+.brand b{font:italic 1000 54px/.94 "Arial Black",Arial,sans-serif;letter-spacing:-5px;color:var(--amber);transform:skew(-6deg);padding-right:6px}
+.brand div{border-left:1px solid #515055;padding-left:17px;font:800 14px/1.22 var(--display);text-transform:uppercase;letter-spacing:3px}
+.brand span{display:block;color:var(--amber)}
+#clock{font:20px var(--mono);letter-spacing:2px;color:#ddd9d1}
+.tabs{width:100%;border:0;border-bottom:1px solid #39393d;border-radius:0;background:none;box-shadow:none;padding:0;margin-bottom:26px;gap:24px;overflow-x:auto}
+.tabs [role=tab]{font:600 15px var(--display);letter-spacing:0;text-transform:none;padding:12px 4px 16px;border:0;border-radius:0;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs [role=tab][aria-selected=true]{color:var(--amber);border-color:var(--amber)}
+.tabglow,.card:after,.card:before{display:none}
+.card,.monitor85,#hardware85,.keys85 button{background:#1b1c20;border:1px solid #36373c;border-radius:12px;clip-path:none;box-shadow:none}
+button,input[type=text],select,textarea{border-radius:6px;clip-path:none}
+button{font:600 14px var(--display);letter-spacing:0;text-transform:none}
+.desk85{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:22px}
+.monitor85{display:flex;flex-direction:column;padding:0 16px;background:linear-gradient(140deg,#2c2d30,#191a1e);box-shadow:inset 0 1px #ffffff0d}
+.strip85{justify-content:space-between;padding:16px 4px;text-transform:uppercase;font:700 12px var(--mono);letter-spacing:2px}
+#signal85{color:#6ce8b0}
+#signal85:before,.keys85 small:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;box-shadow:0 0 8px currentColor;border-radius:50%;margin-right:9px;vertical-align:2px}
+.screen85{position:relative;flex:1;min-height:340px;overflow:hidden;border:5px solid #09090a;border-radius:12px}
+.screen85 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.screen85:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#0002 3px 4px);box-shadow:inset 0 0 30px #0008}
+.rack85{padding:16px 0;gap:10px}
+.rack85 i{margin-left:auto;width:25%;height:24px;background:repeating-linear-gradient(110deg,#09090a 0 3px,#323338 3px 6px)}
+.rackRight{display:grid;grid-template-rows:auto 1fr auto;gap:14px;min-width:0}
+.keys85{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys85 button{display:flex;flex-direction:column;align-items:start;gap:8px;padding:16px;font-size:15px;color:var(--ink)}
+.keys85 button:hover{border-color:var(--amber)}
+.keys85 small{font:600 12px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#aaa}
+.keys85 [aria-pressed=true] small{color:#72e5b3}
+.label{font:700 12px var(--display);letter-spacing:1.6px}
+.sonar{height:84px;background:repeating-linear-gradient(90deg,#24252b 0 1px,transparent 1px 22px),repeating-linear-gradient(#24252b 0 1px,#131417 1px 21px)}
+.chat{max-height:164px;overflow:auto}
+#hardware85{margin-top:22px}
+#hardware85 summary{cursor:pointer;padding:19px 22px;font:600 16px var(--display)}
+#hardware85[open]{padding:0 20px 20px}
+#equipment85{justify-content:space-between;flex-wrap:wrap;margin:16px 0 30px}
+#sayform{gap:8px}
+#saytext{min-width:120px;flex:1}
+@media(max-width:950px){.desk85{grid-template-columns:1fr}.screen85{min-height:0;aspect-ratio:16/9;flex:auto}.console{padding:18px}.tabs{gap:15px}.brand b{font-size:40px}.keys85 button{padding:12px 8px;font-size:13px}.bridge{gap:14px}.rack85 i{display:none}.brand div{font-size:11px}#clock{font-size:14px}.rackRight .card{padding:16px}.rack85 button{font-size:12px;padding:10px}.side{max-width:100%}.server{gap:6px}}
+</style><style>
+.screen85{display:grid;place-items:center;background:#080912;isolation:isolate}
+#slate85,#view85{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#slate85{background:radial-gradient(ellipse at 50% 60%,#c53762 0%,#401947 36%,#160f29 68%,#080914);overflow:hidden;container-type:inline-size}
+.sun85{position:absolute;width:44%;aspect-ratio:1;top:9%;left:28%;border-radius:50%;background:linear-gradient(#ffdf78,#ff8050 35%,#ff2484 73%);mask-image:linear-gradient(black 0 40%,transparent 40%),repeating-linear-gradient(black 0 6%,transparent 6% 7.6%)}
+.grid85{position:absolute;inset:64% -50% -55%;background:linear-gradient(#5d296e 1px,transparent 2px),linear-gradient(90deg,#973887 1px,transparent 2px),#110c20;background-size:5% 12%;transform:perspective(160px) rotateX(56deg);transform-origin:top;border-top:3px solid #ff78cd;box-shadow:0 -5px 24px #ff237d}
+.logo85,.tag85{position:absolute;text-align:center;width:100%}
+.logo85{font:italic 1000 23cqw/.9 "Arial Black",Arial,sans-serif;letter-spacing:-2cqw;top:49%;transform:translateY(-50%) skew(-7deg);color:#fff4cc;text-shadow:0 3px #ff8f35,0 6px #d74052,0 10px #350f33;padding-right:3cqw}
+.tag85{top:74%;font:700 2.3cqw var(--mono);letter-spacing:.7cqw;color:#fff1d1}
+.cameraInfo{border-top:1px solid #424249;padding:14px 0 16px}
+#source85{min-width:0;flex:1;max-width:100%}
+#note85{margin:9px 0 0;line-height:1.5}
+#view85{transform:scaleX(-1)}
+#install85{color:var(--amber)}
+#camera85[aria-pressed=true]{border-color:#72e5b3}
+#max-local-chat{padding:18px;background:#1b1c20;border:1px solid #36373c;border-radius:12px;margin-bottom:22px}
+#max-local-form label{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#max-local-form input[type=number]{width:110px}
+#sayform,.rack85,.cameraInfo .row{flex-wrap:wrap}
+#saytext{width:100%}
+@media(max-width:600px){.keys85 button{padding:10px 6px;font-size:13px}.rack85 i,#clock{display:none}.keys85{gap:6px}.monitor85{min-width:0}.screen85{min-height:190px}}
+
+
+
+
+
+</style><style>
+.prefIntro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 20px}
+.prefIntro h2{font:700 26px var(--display);margin:0}
+.prefs85 .card{min-width:0;margin:0 0 16px}
+.prefs85 .hint,.expert85 small{font:400 14px/1.5 var(--display);color:#b8b8c2}
+.prefs85 .k{line-height:1.6;letter-spacing:1.2px}
+.prefs85 .check{font-weight:600}
+#chat85{width:100%}
+#visionState{margin-right:auto;color:var(--amber)}
+#max-local-form .check{justify-content:flex-start;flex-wrap:nowrap}
+.expert85{border-top:1px solid #3a3942;margin-top:16px;padding-top:14px}
+.expert85 summary{cursor:pointer;color:var(--amber);font-weight:600}
+.expert85 label{margin:18px 0}
+.expert85 span{flex:1;min-width:145px}
+.expert85 small{display:block}
+.expert85 input[type=number]{background:#101015;border:1px solid #494954;color:var(--ink);padding:9px;border-radius:6px}
+#input85.ready{color:#72e5b3}
+#micsel{flex:1;min-width:110px}
+@media(max-width:600px){.prefIntro{align-items:start;flex-direction:column}.prefs85 .card{padding:16px}.prefs85>*{min-width:0}}
+</style><style>
+@media(min-width:901px){
+.prefs85{position:relative}
+#mainPrefs,#settingsform,#settingsform>.stack,.prefs85>.stack{display:contents}
+.prefs85 .card{margin:0}
+#settingsform .card:nth-child(1){grid-column:1;grid-row:1}
+#settingsform .card:nth-child(2){grid-column:1;grid-row:2}
+#settingsform .card:nth-child(3){grid-column:1;grid-row:3}
+#settingsform .card:nth-child(4){grid-column:2;grid-row:3}
+#ai85{grid-column:2;grid-row:1 / span 2}
+#advanced{grid-column:1 / -1;grid-row:4}
+}
+</style></head>
+<body>
+<div class="console">
+  <header class="bridge">
+    <div class="brand"><b>MAX</b><div>Broadcast<span>Studio 85</span></div></div>
+    <time id="clock"></time>
+
+
+
+
+
+
+
+
+    <div class="side">
+
+
+
+
+
+
+
+    <div class="server" id="serverbox" hidden>
+      <span class="pill" id="serverpill" role="status">server —</span>
+      <button type="button" class="primary" id="startbtn">Start server</button>
+      <button type="button" id="restartbtn">Restart</button>
+      <button type="button" class="astro" id="stopbtn">Stop</button>
+    </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="dashboard">
+    <span class="tabglow" id="tabglow" aria-hidden="true"></span>
+    <button type="button" role="tab" id="t-live" aria-controls="p-live" aria-selected="true">Studio</button>
+    <button type="button" role="tab" id="t-settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Devices & AI</button>
+    <button type="button" role="tab" id="t-chars" aria-controls="p-chars" aria-selected="false" tabindex="-1">Personality</button>
+
+    <button type="button" role="tab" id="t-maxfx" aria-controls="p-maxfx" aria-selected="false" tabindex="-1">Voice & effects</button>
+    <button type="button" role="tab" id="t-diag" aria-controls="p-diag" aria-selected="false" tabindex="-1">Diagnostics</button>
+    <button type="button" role="tab" id="t-log" aria-controls="p-log" aria-selected="false" tabindex="-1">System log</button>
+  </nav>
+
+  <!-- ══ LIVE ══════════════════════════════════════════════════════════ -->
+  <section role="tabpanel" id="p-live" aria-labelledby="t-live">
+    <div class="card stopped" id="stoppednote" hidden>
+<h2>Max is offline</h2><p>Start Max to talk, listen or use your webcam.</p>
+
+
+      <button type="button" class="primary" id="startbtn2">Start server</button>
+    </div>
+    <div id="livedeck">
+    <div class="desk85">
+      <div class="monitor85">
+<div class="strip85"><strong id="input85">Studio 85</strong><span id="signal85">Connecting</span></div>
+<div class="screen85">
+<div id="slate85" aria-hidden="true"><div class="sun85"></div><div class="grid85"></div><div class="logo85">MAX</div><div class="tag85">BROADCAST &nbsp; • &nbsp; 85</div></div>
+<video id="view85" muted autoplay playsinline hidden></video>
+</div>
+<div class="rack85"><button id="preview85">▶ &nbsp; Preview voice</button><button id="voice85">Voice settings</button><i></i></div>
+<div class="cameraInfo"><div class="row"><label for="source85" class="k">Webcam</label><select id="source85"><option value="">Default camera</option></select><button id="install85" hidden>Download Gemma 3 · 4B</button></div>
+<p class="hint" id="note85" role="status">Off by default. Turn on Webcam to show Max what you’re holding.</p></div>
+
+
+
+      </div>
+      <div class="rackRight">
+        <div class="keys85">
+        <button id="listen85">Microphone<small>—</small></button>
+        <button id="sound85">Speaker<small>—</small></button>
+        <button id="camera85">Webcam<small>—</small></button>
+        </div>        <div class="card" id="audioDesk">
+          <h2 class="label"><span>Audio monitor</span><span class="sonar-state" id="hearstate">—</span></h2>
+          <div class="sonar"><canvas id="wave" aria-hidden="true"></canvas></div>
+          <div class="chat">
+            <p class="line"><span class="who">You</span><span class="text" id="heard"></span></p>
+            <p class="line said" id="saidline"><span class="who"><span data-robot-name>{name}</span></span><span class="text" id="said"></span></p>
+          </div>
+        </div>        <div class="card">
+          <h2 class="label"><span>Talk to Max</span></h2>
+          <form class="row" id="sayform">
+            <label for="saytext" class="visually-hidden">Words for <span data-robot-name>{name}</span></label>
+            <input type="text" id="saytext" name="text" placeholder="Words for {name}…" maxlength="300" autocomplete="off">
+            <button type="submit">Say it</button>
+            <button type="button" class="primary" id="askbtn">Ask Max</button>
+          </form>
+          <p class="hint">Use Say it to read your text aloud. Ask Max starts a conversation.</p>
+        </div>
+      </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  </section>
+
+  <!-- ══ SETTINGS ═════════════════════════════════════════════════════ -->
+  <section role="tabpanel" id="p-settings" aria-labelledby="t-settings" hidden>
+    <p class="notice" id="nolauncher" hidden>Settings are edited through the launcher: run <code>server/launcher.py</code> and open its dashboard (port 8866).</p>
+    <p class="notice" id="restartnote" hidden>Your name changes when the server restarts. <button type="button" id="restartbtn2">Restart now</button></p>
+<div class="prefIntro"><div><h2>Devices &amp; AI</h2><p class="hint">Choose how Max listens and answers. Device and location changes save automatically.</p></div><button type="button" id="return85">Back to Studio ↗</button></div>
+<div class="grid2 prefs85">
+<div class="stack" id="mainPrefs">
+<form id="settingsform" novalidate>
+<div class="stack">
+<fieldset class="card">
+          <legend class="label"><span>You &amp; your microphone</span><span class="saved" data-saved="rocky"></span></legend>
+          <div class="set"><label class="k" for="hname">Your name <span class="badge">restart</span></label>
+            <input type="text" id="hname" name="rocky.human_name" maxlength="40" autocomplete="given-name" aria-describedby="hnamehint">
+            <p class="hint" id="hnamehint">What he calls you. Leave blank for “friend”.</p></div>
+          <div class="set"><label class="k" for="awake">Time to ask a follow-up without saying “Hey Max”</label>
+            <div class="slide"><input type="range" id="awake" name="rocky.awake_seconds" min="10" max="600" step="5"><output for="awake" data-unit=" s"></output></div></div>
+
+
+
+
+
+          <div class="set"><label class="k" for="micsel">Microphone</label>
+            <div class="row"><select id="micsel" aria-describedby="michint"><option value="auto">Automatic</option></select>
+              <button type="button" id="micscan">Refresh list</button></div>
+<p class="hint" id="michint">Automatic uses the Windows default. Turn on Microphone in Studio to start listening.</p></div>
+
+
+
+
+
+        </fieldset>
+
+        
+<fieldset class="card"><legend class="label">Webcam</legend>
+<div class="row"><strong id="visionState">Off</strong><button type="button" id="editCam">Camera controls ↗</button></div>
+<p class="hint">Max loads his vision model when you turn on Webcam. Wait for “Vision ready” before asking what you’re holding. Max uses one picture per visual question. Turn it off to free up graphics memory.</p></fieldset>
+<fieldset class="card">
+          <legend class="label"><span>Weather</span><span class="saved" data-saved="weather"></span></legend>
+<p class="hint">Set your location for local weather questions.</p>
+          <div class="set"><span class="k">Location</span>
+            <div class="here" id="here">No location selected</div>
+            <div class="row" role="search"><label for="placeq" class="visually-hidden">Search for a city or town</label>
+              <input type="search" id="placeq" placeholder="City or town…" autocomplete="off">
+              <button type="button" id="placego">Search</button>
+              <button type="button" id="placeclear" class="astro">Clear</button></div>
+            <ul class="results" id="results" aria-live="polite"></ul></div>
+
+          <fieldset class="set"><legend class="k">Units</legend>
+            <div class="choices"><label><input type="radio" name="weather.units" value="f"> °F</label>
+              <label><input type="radio" name="weather.units" value="c"> °C</label></div></fieldset>
+
+
+
+
+
+
+        </fieldset>
+
+<fieldset class="card">
+          <legend class="label"><span>Computer</span><span class="saved" data-saved="computer"></span></legend>
+          <div class="set"><label class="check"><input type="checkbox" name="computer.control" aria-describedby="pchint"> Let <span data-robot-name>{name}</span> use my computer</label>
+<p class="hint" id="pchint">Allow web searches and opening websites on this computer. Anyone speaking near the microphone can request this.</p></div>
+
+
+
+
+          <div class="set"><label class="k" for="pcbm">Bookmarks</label>
+            <textarea id="pcbm" name="computer.bookmarks" rows="3" maxlength="3000" spellcheck="false" placeholder="My GitHub = https://github.com/me" aria-describedby="pcbmhint"></textarea>
+            <p class="hint" id="pcbmhint">One per line: a name, then = and the address. He already knows Google, Amazon, YouTube, Maps, Wikipedia, GitHub, eBay, Reddit and Gmail.</p></div>
+<div hidden>          <div class="set"><label class="k" for="pcsc">Shortcuts he may run</label>
+            <textarea id="pcsc" name="computer.shortcuts" rows="2" maxlength="1000" spellcheck="false" placeholder="none yet"></textarea>
+            <div class="row"><button type="button" id="pclist">Pick from my Shortcuts</button></div>
+            <ul class="results" id="pcshortcuts" aria-live="polite"></ul>
+            <label class="check"><input type="checkbox" name="computer.confirm_shortcuts"> Ask me before running a shortcut</label></div>
+          <div class="set"><span class="k">Spotify</span>
+            <p class="hint" id="spotifynote" style="margin:0">—</p></div></div>
+
+
+
+
+
+
+        </fieldset>
+</div></form></div>
+<div class="stack">
+<section class="card" id="ai85"><h2 class="label">How Max answers</h2>
+<form id="max-local-form">
+<div class="set"><label class="k" for="chat85">Conversation model</label>
+<select id="chat85" name="model"><option value="qwen3:4b-instruct">Fast · Qwen 4B</option><option value="qwen3:8b">Larger · Qwen 8B</option></select>
+<p class="hint">Fast is best for everyday chat. For more complex answers, choose Qwen 8B if installed. It uses more memory.</p></div>
+<div class="set"><label class="check"><input name="streaming" type="checkbox"> Start answering as soon as possible</label>
+<p class="hint">Max can start speaking before the whole answer is written.</p></div>
+<div class="set"><label class="check"><input name="live_required" type="checkbox"> Check current facts online</label>
+<p class="hint">For scores, weather and other changing facts, require a live source. Relevant searches may leave this PC.</p></div>
+<div class="set"><label class="check"><input name="live_audit" type="checkbox"> Save lookup details on this PC</label>
+<p class="hint">Includes your questions, Max’s answers and results from websites. Leave off for more privacy.</p></div>
+<details class="expert85"><summary>Advanced AI settings</summary>
+<label><input name="thinking" type="checkbox"> Allow extra thinking time on supported models</label>
+<label><span>Conversation memory<small>How much recent conversation to include, in tokens. More uses more memory.</small></span><input name="context" required type="number" min="4096" max="32768" step="1"></label><label><span>Keep the chat model loaded<small>Seconds after the last question. Use −1 to keep it ready while Max runs. This does not control the webcam.</small></span><input name="keep_alive" required type="number" min="-1" max="86400" step="1"></label><label><span>Creativity<small>Higher values give more varied wording. Lower values give more consistent answers.</small></span><input name="temperature" required type="number" min="0" max="2" step="0.01"></label><label><span>Word variety<small>Lower values narrow the range of words Max considers.</small></span><input name="top_p" required type="number" min="0.01" max="1" step="0.01"></label><label><span>Everyday answer limit<small>Maximum generated tokens for ordinary questions. Spoken replies can be shorter.</small></span><input name="casual_tokens" required type="number" min="16" max="2048" step="1"></label><label><span>Detailed answer limit<small>Maximum tokens when you ask for details or a step-by-step answer.</small></span><input name="complex_tokens" required type="number" min="16" max="2048" step="1"></label>
+</details>
+<div class="row" style="margin-top:18px"><button class="primary" type="submit" disabled>Save AI settings</button><output aria-live="polite"></output></div>
+</form></section>
+<details class="adv card" id="advanced">
+      <summary>Advanced audio settings</summary>
+      <div class="grid2" style="margin-top:12px">
+        <div><h3 class="label">Listening</h3><div id="tunes"></div></div>
+        <div><h3 class="label">Voice</h3><div id="voicetunes"></div></div>
+      </div>
+      <p class="hint">Saved and applied straight away. <button type="button" id="advreset">Back to the defaults</button></p>
+    </details>
+
+</div></div>
+
+<script>(()=>{const f=document.getElementById('max-local-form'),b=f.querySelector('button'),o=f.querySelector('output');
+async function sync(save){b.disabled=true;try{const v={};for(const e of f.elements)if(e.name)v[e.name]=e.type==='number'?e.valueAsNumber:e.type==='checkbox'?e.checked:e.value;
+const r=await fetch('/api/ollama_settings',{method:'POST',headers:{'Content-Type':'application/json','X-Rocky-Console':'1'},body:JSON.stringify(save?{settings:v}:{})});const d=await r.json();if(!r.ok||!d.settings)throw Error(d.error||'Start Max and refresh this panel.');
+for(const [k,val] of Object.entries(d.settings)){const e=f.elements.namedItem(k);if(e.type==='checkbox')e.checked=val;else e.value=val;}o.textContent=save?'Saved. Applies to the next request.':'';b.disabled=false;}catch(e){o.textContent=e.message;b.disabled=!save;}}
+f.onsubmit=e=>{e.preventDefault();sync(true)};sync(false);document.getElementById('t-settings').addEventListener('click',()=>{if(b.disabled)sync(false)});})();</script>  </section>
+
+  <!-- ══ PERSONALITIES ════════════════════════════════════════════════ -->
+  <section role="tabpanel" id="p-chars" aria-labelledby="t-chars" hidden>
+<div class="grid2">
+<div class="card"><h2 class="label">Max’s personality</h2>
+<div class="set"><label class="k" for="style85">Speaking style</label><textarea rows="8" id="style85" maxlength="6000"></textarea></div>
+<div class="set"><label class="k" for="examples85">Example replies</label><textarea id="examples85" rows="5" maxlength="3000"></textarea><p class="hint">Give Max a few lines in your preferred tone. Start each with a mood such as [happy] or [skeptical].</p></div></div>
+<div class="stack"><div class="card"><h2 class="label">On air &amp; sign-off</h2>
+<div class="set"><label class="k" for="wake85">When you say “Hey Max”</label><input type="text" id="wake85" maxlength="200"></div>
+<div class="set"><label class="k" for="sleep85">When Max goes to sleep</label><input type="text" id="sleep85" maxlength="200"></div>
+<p class="hint">Use {human} to include your name. Change it in Devices &amp; AI.</p></div>
+<div class="card"><div class="row"><button class="primary" id="save85" disabled>Save personality</button><button id="reset85" disabled>Restore defaults</button></div><p class="hint" id="saved85" role="status">Loading…</p></div></div></div>
+
+  </section>
+  <section role="tabpanel" id="p-maxfx" aria-labelledby="t-maxfx" hidden>
+    <div class="grid2">
+      <div class="stack">
+      <fieldset class="card"><legend class="label">Broadcast effects</legend>
+        <label class="check"><input type="checkbox" id="fx-enabled"> Enable effects</label>
+        <div class="set"><label class="k" for="fx-master">Master aggressiveness <output id="fx-value-master" for="fx-master"></output></label><input id="fx-master" data-fx="master" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-pitch">Pitch variation <output id="fx-value-pitch" for="fx-pitch"></output></label><input id="fx-pitch" data-fx="pitch" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-stutter">Stutter frequency <output id="fx-value-stutter" for="fx-stutter"></output></label><input id="fx-stutter" data-fx="stutter" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-repetition">Repetition intensity <output id="fx-value-repetition" for="fx-repetition"></output></label><input id="fx-repetition" data-fx="repetition" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-acceleration">Speech acceleration <output id="fx-value-acceleration" for="fx-acceleration"></output></label><input id="fx-acceleration" data-fx="acceleration" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-slowdown">Speech slowdown <output id="fx-value-slowdown" for="fx-slowdown"></output></label><input id="fx-slowdown" data-fx="slowdown" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-glitch">Digital glitch <output id="fx-value-glitch" for="fx-glitch"></output></label><input id="fx-glitch" data-fx="glitch" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="fx-eq">Broadcast EQ <output id="fx-value-eq" for="fx-eq"></output></label><input id="fx-eq" data-fx="eq" type="range" min="0" max="100" step="1" style="width:100%"></div>
+      </fieldset>
+      <fieldset class="card"><legend class="label">Voice Characteristics</legend>
+        <label class="check"><input type="checkbox" id="fx-voice-bypass"> Bypass voice characteristics</label>
+        <div class="set"><label class="k" for="vc-base_pitch">Base vocal pitch <output id="vc-out-base_pitch" for="vc-base_pitch"></output></label><input id="vc-base_pitch" data-voice="base_pitch" data-unit=" st" type="range" min="-6" max="6" step="0.1" style="width:100%"></div>
+        <div class="set"><label class="k" for="vc-bass">Bass shelf below 180 Hz <output id="vc-out-bass" for="vc-bass"></output></label><input id="vc-bass" data-voice="bass" data-unit=" dB" type="range" min="-12" max="6" step="0.1" style="width:100%"></div>
+        <div class="set"><label class="k" for="vc-presence">Vocal presence · 2–4 kHz <output id="vc-out-presence" for="vc-presence"></output></label><input id="vc-presence" data-voice="presence" data-unit=" dB" type="range" min="-6" max="9" step="0.1" style="width:100%"></div>
+        <div class="set"><label class="k" for="vc-formant">Formant shift <output id="vc-out-formant" for="vc-formant"></output></label><input id="vc-formant" data-voice="formant" data-unit="%" type="range" min="-10" max="10" step="0.1" style="width:100%"></div>
+        <div class="set"><label class="k" for="vc-expansion">Natural pitch range expansion <output id="vc-out-expansion" for="vc-expansion"></output></label><input id="vc-expansion" data-voice="expansion" data-unit="%" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="set"><label class="k" for="vc-nasal">Nasal resonance <output id="vc-out-nasal" for="vc-nasal"></output></label><input id="vc-nasal" data-voice="nasal" data-unit="%" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="row"><button id="fx-voice-original">Reset to Original</button><button id="fx-voice-v6">Recommended V6</button></div>
+      </fieldset>
+      </div>
+      <div class="stack">
+        <fieldset class="card"><legend class="label">Presets</legend>
+          <div class="set"><label for="fx-preset" class="k">Load preset</label><select id="fx-preset"></select></div>
+          <div class="set"><label for="fx-seed" class="k">Random seed</label><input id="fx-seed" type="number" min="0" max="2147483647" step="1"></div>
+          <div class="set"><label for="fx-name" class="k">Custom preset name</label><div class="row"><input id="fx-name" type="text" maxlength="60"><button type="button" id="fx-save">Save preset</button></div></div>
+          <div class="row"><button id="fx-reset">Reset to defaults</button><button id="fx-json">Export JSON</button></div>
+        </fieldset>
+        <fieldset class="card"><legend class="label">Audio preview</legend>
+          <div class="set"><label for="fx-source" class="k">Source audio</label><div class="row"><select id="fx-source"><option value="latest">Latest generated reply</option><option value="max_quote">Studio greeting</option><option value="example">Studio test line</option></select><button id="fx-load">Reload audio</button></div></div>
+          <div class="set"><label for="fx-a" class="k">Original voice</label><audio id="fx-a" controls style="width:100%"></audio></div>
+          <div class="set"><label for="fx-v" class="k">Voice characteristics only</label><audio id="fx-v" controls style="width:100%"></audio></div>
+          <div class="set"><label for="fx-b" class="k">Full processed voice</label><audio id="fx-b" controls style="width:100%"></audio></div>
+          <p id="fx-time" class="hint" aria-live="polite"></p>
+          <button id="fx-wav" disabled>Export processed WAV</button>
+          <p class="hint" id="fx-status" role="status" aria-live="polite"></p>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+
+<section role="tabpanel" id="p-diag" aria-labelledby="t-diag" hidden>
+<style>#p-diag fieldset{margin:1rem 0}#p-diag output,#p-diag pre{white-space:pre-wrap;overflow-wrap:anywhere}#dg-cards{display:flex;gap:1em;flex-wrap:wrap}#dg-cards span{border:1px solid #725d32;padding:.65em;border-radius:4px}#dg-history details{border-bottom:1px solid #49434b;padding:.6em}#p-diag .track{background:#28282c;height:9px;position:relative}#p-diag .track i{background:#e7b849;position:absolute;height:9px}#dg-chart{width:100%;height:70px;background:#19191f}</style>
+<h2>Conversation Diagnostics</h2><p class="hint">Timings in milliseconds. Spoken response starts at the last detected voice frame. Typed response starts at submission. Speaker timing comes from the Windows audio device clock. Missing stages have no measured value.</p>
+<div id="dg-cards"></div><p id="dg-compare"></p><svg id="dg-chart" viewBox="0 0 600 70" preserveAspectRatio="none" aria-label="Response latency over recent turns"></svg><p id="dg-hardware"></p><div id="dg-active"></div>
+<fieldset class="set"><legend>History and overlapping stages</legend><div id="dg-history"></div></fieldset>
+<fieldset class="set"><legend>Diagnostics settings</legend><label>Retention days <input id="dg-days" type="number" min="1" max="365"></label> <label>Green through (ms) <input id="dg-green" type="number"></label> <label>Amber through (ms) <input id="dg-amber" type="number"></label> <label><input type="checkbox" id="dg-text"> Store conversation text locally</label>
+<button id="dg-save">Save</button> <button id="dg-json">Export JSON</button> <button id="dg-csv">Export CSV</button> <button id="dg-clear">Clear logs</button></fieldset>
+<fieldset class="set"><legend>Component benchmarks</legend><select id="dg-kind"><option value="microphone">Microphone and transcription (plays a test phrase)</option><option value="recognition">Recorded speech recognition</option><option value="ollama">Ollama</option><option value="voice">Configured voice provider (may use credits)</option><option value="characteristics">Voice characteristics</option><option value="broadcast">Broadcast effects</option><option value="spoken">Complete spoken interaction (plays a wake-word question)</option></select> <label><input type="checkbox" id="dg-cold"> Cold start</label> <input type="hidden" id="dg-pause"> <button id="dg-run">Run test</button><pre id="dg-results"></pre></fieldset><output id="dg-message" aria-live="polite"></output>
+<script>(()=>{const g=id=>document.getElementById('dg-'+id),call=async p=>{const r=await fetch('/api/diagnostics',{method:'POST',headers:{'Content-Type':'application/json','X-Rocky-Console':'1'},body:JSON.stringify(p)});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}, el=(tag,txt)=>Object.assign(document.createElement(tag),{textContent:txt}),fmt=v=>Number.isFinite(v)?Math.round(v)+' ms':'—';let init=false,polling=false;
+function details(t){const d=el('details',''),e=t.events,all=[...Object.values(e),...Object.values(t.spans).flatMap(s=>s.slice(0,2))],lo=Math.min(...all),width=Math.max(1,...all.map(n=>n-lo));d.dataset.id=t.id;
+d.append(el('summary',new Date(t.wall_ns/1e6).toLocaleTimeString()+' · '+t.method+' · '+fmt(t.ms.response)+' · '+t.status));d.append(el('p',[t.id,t.question,t.response,'Largest measured interval ends at '+(t.largest_interval_ending_at||'—')].filter(Boolean).join(' | ')));
+for(const [k,a,b] of [...Object.entries(e).map(([k,a])=>[k,a,a]),...Object.entries(t.spans).map(([k,s])=>[k,s[0],s[1]])].sort((x,y)=>x[1]-y[1])){const line=el('div',k+'  +'+fmt((a-lo)/1e6)),track=el('div',''),bar=el('i','');track.className='track';bar.style.left=Math.min(99,100*(a-lo)/width)+'%';bar.style.width=Math.max(.5,100*(b-a)/width)+'%';track.append(bar);line.append(track);d.append(line)}const meta={...t.meta},audit=meta.live_information;delete meta.live_information;if(audit){const box=el('details','');box.append(el('summary','Live information evidence'));d.append(box);box.addEventListener('toggle',async()=>{if(!box.open||box.children.length>1)return;const pre=el('pre','Loading…');box.append(pre);try{const report=structuredClone(audit);for(const row of report.requests||[]){if(!row.result_json_gzip_b64)continue;const bytes=Uint8Array.from(atob(row.result_json_gzip_b64),c=>c.charCodeAt(0));delete row.result_json_gzip_b64;row.provider_result=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}pre.textContent=JSON.stringify(report,null,2)}catch(e){pre.textContent='Evidence decode failed: '+e.message}})}d.append(el('pre',JSON.stringify({ms:t.ms,metadata:meta,usage:t.usage},null,2)));return d}
+async function refresh(){if(polling||document.getElementById('p-diag').hidden)return;polling=true;try{let d=await call({}),s=d.settings;if(!init){g('days').value=s.retention;g('green').value=s.green;g('amber').value=s.amber;g('text').checked=s.transcripts;init=true}
+const completed=d.rows.filter(r=>r.status==='done'&&Number.isFinite(r.ms.response)),v=completed.map(r=>r.ms.response),ord=[...v].sort((a,b)=>a-b),n=v.length,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const cards=[['Latest',v[0]],['Average',avg(v)],['Median',n?(ord[(n-1)>>1]+ord[n>>1])/2:null],['95th percentile',ord[Math.ceil(n*.95)-1]],['Fastest',ord[0]],['Slowest',ord[n-1]]];g('cards').replaceChildren(...cards.map(([k,v])=>{let x=el('span',k+' '+fmt(v));if(Number.isFinite(v))x.style.color=v<=s.green?'#82d79c':v<=s.amber?'#f4c35d':'#ff8989';return x}));
+g('compare').textContent=['typed','microphone'].map(k=>{let a=completed.filter(r=>r.method===k).map(r=>r.ms.response);return k+' ('+a.length+') '+fmt(avg(a))}).join('  |  ')+' · Latest '+d.rows.length+' traces';
+let chart=g('chart'),p=document.createElementNS(chart.namespaceURI,'polyline');p.setAttribute('fill','none');p.setAttribute('stroke','#e7b849');p.setAttribute('stroke-width','2');p.setAttribute('points',[...v].reverse().map((x,i)=>(600*i/Math.max(1,n-1))+','+(65-60*x/Math.max(...v,1))).join(' '));chart.replaceChildren(p);
+g('hardware').textContent='System CPU '+(d.hardware.cpu_pct??'—')+'% · GPU '+(d.hardware.gpu_pct??'—')+'% · RAM '+(d.hardware.ram_used_mib??'—')+' MiB · VRAM '+(d.hardware.vram_mib??'—')+' MiB · dropped traces '+d.dropped;
+g('active').textContent=d.active.map(t=>'In progress · '+t.method+' · '+Object.keys(t.events).slice(-1)).join(' / ');let h=g('history'),opened=new Set([...h.querySelectorAll('details[open]')].map(x=>x.dataset.id));h.replaceChildren(...d.rows.map(t=>{let x=details(t);x.open=opened.has(t.id);return x}));let b=await call({op:'bench'});g('results').textContent=(b.busy?'Running…\n':'')+b.results.map(r=>[r.component,r.mode,r.renderer,r.error||fmt(r.total_ms),r.first_ms!=null?'first '+fmt(r.first_ms):''].join(' · ')).join('\n')
+}catch(e){g('message').textContent=e.message}finally{polling=false}}
+function action(id,fn){g(id).onclick=async()=>{try{await fn();await refresh()}catch(e){g('message').textContent=e.message}}}
+action('save',async()=>{await call({op:'settings',settings:{retention:+g('days').value,green:+g('green').value,amber:+g('amber').value,transcripts:g('text').checked}});g('message').textContent='Saved.'});
+action('clear',async()=>{if(confirm('Permanently clear local conversation diagnostics?'))await call({op:'clear'})});
+action('run',async()=>{let d=await call({op:'bench',component:g('kind').value,cold:g('cold').checked,pause_renderer:g('pause').checked});g('message').textContent=d.note||'Benchmark started.'});
+for(const type of ['json','csv'])action(type,async()=>{let rows=[],offset=0;while(true){let d=await call({limit:500,offset});rows.push(...d.rows);if(d.rows.length<500)break;offset+=500}let keys=['id','wall_ns','method','status','question','response','events','ms','spans','meta','usage'];let q=v=>{v=typeof v==='object'?JSON.stringify(v):String(v??'');return '"'+(/^[=+@-]/.test(v)?"'":'')+v.replace(/"/g,'""')+'"'};let blob=new Blob([type==='json'?JSON.stringify(rows,null,2):[keys.join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')]);let a=el('a','');a.href=URL.createObjectURL(blob);a.download='max-diagnostics.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+document.getElementById('t-diag').addEventListener('click',()=>setTimeout(refresh,0));setInterval(refresh,1200)})();</script></section>
+  <section role="tabpanel" id="p-log" aria-labelledby="t-log" hidden>
+    <div class="card">
+      <h2 class="label"><span>Server output</span><span class="sub" id="lognote"></span></h2>
+      <pre class="log" id="log" tabindex="0" aria-label="server output"></pre>
+      <form class="cmd" id="cmdform">
+        <label for="cmd" class="visually-hidden">Command for the server</label>
+        <input type="text" id="cmd" placeholder="A console command: ask …, say …, track on, status, mic …" autocomplete="off" spellcheck="false">
+        <button type="submit">Send</button>
+      </form>
+      <p class="hint">Commands go to the server's own console, the same as typing in its terminal.</p>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let NAME = "{name}";   // the active personality's name; setRobotName() changes it everywhere on the page
+  function setRobotName(name) {
+    if (!name || name === NAME) return;
+    NAME = name;
+    document.title = name + " · dashboard";
+    document.querySelectorAll("[data-robot-name]").forEach(el => { el.textContent = name; });
+    $("saytext").placeholder = "Words for " + name + "…";
+  }
+
+
+  const TUNES = [
+    { sec: "listening", key: "VAD_THRESHOLD",    name: "Hears speech above",   help: "lower = more sensitive",       min: 0.1, max: 0.95, step: 0.05 },
+    { sec: "listening", key: "TURN_THRESHOLD",   name: "Sure you're finished", help: "raise if he cuts you off",     min: 0.1, max: 0.95, step: 0.05 },
+    { sec: "listening", key: "TURN_MAX_SILENCE", name: "Longest pause",        help: "seconds he waits when unsure", min: 0.5, max: 6,    step: 0.1, unit: " s" },
+  ];
+  const VOICE = [
+    { sec: "voice", key: "TTS_LEVEL",       name: "Voice level", help: "loudness he's held to",                  min: 0.08, max: 0.40, step: 0.01 },
+    { sec: "voice", key: "TTS_HIGHPASS_HZ", name: "Bass cut",    help: "0 = off · try 250-350 if the speaker rattles", min: 0, max: 600, step: 10, unit: " Hz" },
+    { sec: "voice", key: "TTS_PRESENCE_DB", name: "Presence",    help: "lift above 1.5 kHz for a muffled voice",  min: 0, max: 12, step: 0.5, unit: " dB" },
+  ];
+  let status = {}, server = { running: true, launcher: false }, cfg = null;
+  const dragging = new Set();
+  const history = [];
+
+  // ── helpers ────────────────────────────────────────────────────────────
+  async function post(path, body) {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Rocky-Console": "1" }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    return j;
+  }
+  const t = $("toast"), popovers = typeof t.showPopover === "function";
+  if (popovers) t.popover = "manual";
+  let toastTimer;
+  function toast(msg, err) {
+    t.textContent = msg; t.classList.toggle("err", !!err);
+    if (popovers) { try { t.hidePopover(); } catch {} t.showPopover(); } else t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => popovers ? t.hidePopover() : t.classList.remove("show"), err ? 3500 : 1800);
+  }
+  async function act(action, body, okMsg) {
+    try { await post("/api/" + action, body); if (okMsg) toast(okMsg); }
+    catch (e) { toast(e.message, true); }
+  }
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+  // ── tabs ───────────────────────────────────────────────────────────────
+  const video=$("view85"), source=$("source85"), note=$("note85"), cam=$("camera85");
+  $("return85").onclick=()=>$("t-live").click();
+  $("editCam").onclick=()=>{$("t-live").click();cam.focus()};
+  let lastVision="";
+  function showVision(state){
+    if(lastVision===state)return;
+    lastVision=state;
+    const title={ready:"Vision ready",warming:"Warming up…",retrying:"Retrying vision…",off:"Off"}[state];
+    $("visionState").textContent=title;
+    $("input85").classList.toggle("ready",state==="ready");
+    $("input85").textContent=state==="off"?"Studio 85":title;
+    if(state!=="off")note.textContent=state==="ready"?"Ask “Hey Max, what am I holding?” Keep this tab open.":state==="warming"?"Loading vision on this PC. The first start can take a minute.":"Check Ollama and available graphics memory. Max will retry automatically.";
+  }
+  let feed=null, opening=false, session="", retry=0, setupTimer;
+  cam.disabled=true;
+  $("voice85").onclick=()=>$("t-maxfx").click();
+  async function listCams(){
+    if(!navigator.mediaDevices?.enumerateDevices)return;
+    const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput" && d.deviceId);
+    const choice=feed?.getVideoTracks()[0]?.getSettings().deviceId || source.value;
+    source.replaceChildren(new Option("Default camera",""),...devices.map((d,i)=>new Option(d.label||"Camera "+(i+1),d.deviceId)));
+    if(devices.some(d=>d.deviceId===choice))source.value=choice;
+  }
+  listCams().catch(()=>{});
+  function stopCamera(msg="Webcam off. No images are being shared."){
+    showVision("off");const old=session;
+    session=""; clearTimeout(retry);
+    feed?.getTracks().forEach(t=>t.stop()); feed=null;
+    video.srcObject=null; video.hidden=true; $("slate85").hidden=false;
+    $("input85").textContent="Studio 85"; note.textContent=msg;
+    setSwitch("camera85",false,true);
+    if(old)fetch("/api/webcam_stop",{method:"POST",headers:{"X-Rocky-Console":"1","Content-Type":"application/json"},body:JSON.stringify({session:old}),keepalive:true}).catch(()=>{});
+  }
+  function still(){
+    const c=document.createElement("canvas");
+    for(const w of [960,720,540,360]){
+      const k=Math.min(1,w/Math.max(video.videoWidth,video.videoHeight));
+      c.width=video.videoWidth*k;c.height=video.videoHeight*k;
+      c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+      const jpeg=c.toDataURL("image/jpeg",.78).split(",")[1];
+      if(jpeg && jpeg.length<63500)return jpeg;
+    }
+    throw Error("Camera frame unavailable. Try again.");
+  }
+  async function pollCam(id){
+    try{
+      const r=await post("/api/webcam_poll",{session:id});
+      if(!feed || session!==id)return;
+      showVision(r.vision);
+      if(r.request && video.readyState>=2){
+        await post("/api/webcam_frame",{session:id,id:r.request,jpeg:still()});
+        if(session===id)note.textContent="Picture sent to local vision at "+new Date().toLocaleTimeString()+". Webcam is still on.";
+      }
+      if(session===id)retry=setTimeout(()=>pollCam(id),300);
+    }catch(e){if(session===id)stopCamera(e.message)}
+  }
+  async function setup(download=false){
+    clearTimeout(setupTimer);
+    const r=await post("/api/vision_setup",{download});
+    $("install85").hidden=r.ready || r.installing;
+    if(!r.ready){
+      note.textContent=r.error || (r.installing?"Downloading local vision… Keep Max running.":"Webcam needs a one-time Gemma 3 download through Ollama (several GB).");
+      if(r.installing)setupTimer=setTimeout(()=>setup().then(ok=>{if(ok)note.textContent="Vision ready. Turn on Webcam to begin."}).catch(e=>note.textContent=e.message),3000);
+    }
+    return r.ready;
+  }
+  $("install85").onclick=()=>setup(true).catch(e=>note.textContent=e.message);
+  async function openCamera(){
+    if(opening)return;
+    opening=true;cam.disabled=source.disabled=true;
+    try{
+      note.textContent="Checking local vision…";
+      if(!await setup())return;
+      if(!navigator.mediaDevices?.getUserMedia)throw Error("Open Studio on localhost in a browser with camera support.");
+      note.textContent="Allow camera access in your browser.";
+      feed=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:720},...(source.value?{deviceId:{exact:source.value}}:{})}});
+      const id=session=crypto.randomUUID();
+      video.srcObject=feed;await video.play();
+      await post("/api/webcam_start",{session:id});
+      if(session!==id)return;
+      feed.getVideoTracks()[0].onended=()=>stopCamera("Camera disconnected. Choose a camera and try again.");
+      video.hidden=false;$("slate85").hidden=true;$("input85").textContent="Webcam • Live";
+      showVision("warming");
+      setSwitch("camera85",true,true);pollCam(id);listCams().catch(()=>{});
+    }catch(e){stopCamera(e.name==="NotAllowedError"?"Camera blocked. Allow camera access in your browser and Windows privacy settings.":e.message)}
+    finally{opening=false;cam.disabled=source.disabled=false}
+  }
+  cam.onclick=()=>feed?stopCamera():openCamera();
+  source.onchange=async()=>{if(feed){stopCamera();await openCamera()}};
+  window.addEventListener("pagehide",()=>stopCamera());
+
+
+
+  function setSwitch(id, enabled, available) {
+    const button = $(id);
+    button.disabled = !available || button.dataset.busy === "yes";
+    button.setAttribute("aria-pressed", String(enabled));
+    button.querySelector("small").textContent = enabled ? "On" : "Off";
+  }
+  for (const [id, route] of Object.entries({listen85:"max_listen",sound85:"max_mute",preview85:"max_preview"})) {
+    const button = $(id);
+
+
+
+
+    button.disabled = true;
+    button.onclick = async () => {
+      button.dataset.busy = "yes";
+      button.disabled = true;
+      try {
+        const enabled = button.getAttribute("aria-pressed") !== "true";
+        const result = await post("/api/" + route, {enabled: id === "sound85" ? !enabled : enabled});
+        if (result.ok === false) toast(result.reason || "Control unavailable", true);
+      } catch (e) { toast(e.message,true); }
+      finally { delete button.dataset.busy; button.disabled = false; }
+    };
+  }
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  function selectTab(tab, focus) {
+    for (const x of tabs) {
+      const on = x === tab;
+      x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      $(x.getAttribute("aria-controls")).hidden = !on;
+    }
+    if (focus) tab.focus();
+    placeTabGlow();
+    store.set("rocky-tab", tab.id);
+    if (tab.id === "t-settings") loadSettings();
+    if (tab.id === "t-chars") loadChars();
+
+
+    if (tab.id === "t-log") scrollLog(true);
+    updateStream();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", ev => {
+      const n = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+      if (n) { ev.preventDefault(); selectTab(tabs[(i + n + tabs.length) % tabs.length], true); }
+      if (ev.key === "Home") { ev.preventDefault(); selectTab(tabs[0], true); }
+      if (ev.key === "End") { ev.preventDefault(); selectTab(tabs[tabs.length - 1], true); }
+    });
+  });
+  const liveTab = () => !$("p-live").hidden;
+  // the lit pill behind the selected tab slides to it
+  function placeTabGlow() {
+    const tab = tabs.find(x => x.getAttribute("aria-selected") === "true"), g = $("tabglow");
+    if (!tab || !tab.offsetWidth) return;
+    g.style.width = tab.offsetWidth + "px"; g.style.translate = tab.offsetLeft + "px 0";
+  }
+  window.addEventListener("resize", placeTabGlow);
+  document.fonts?.ready.then(placeTabGlow);
+
+  // sliders fill up to their thumb (Chrome and Safari have no ::range-progress)
+  function paintRange(el) {
+    const lo = +el.min || 0, hi = +el.max || 100;
+    el.style.setProperty("--p", ((+el.value - lo) / (hi - lo || 1) * 100) + "%");
+  }
+  const paintRanges = root => (root || document).querySelectorAll("input[type=range]").forEach(paintRange);
+  document.addEventListener("input", ev => { if (ev.target.type === "range") paintRange(ev.target); }, true);
+
+  // ── server control (only when the launcher serves this page) ───────────
+  async function serverAction(what) {
+    for (const b of ["startbtn", "startbtn2", "stopbtn", "restartbtn", "restartbtn2"]) $(b).disabled = true;
+    $("serverpill").className = "pill busy"; $("serverpill").textContent = what === "stop" ? "stopping…" : "starting…";
+    try { const j = await post("/launcher/" + what); toast("Server " + j.result); }
+    catch (e) { toast(e.message, true); }
+    setTimeout(pollServer, 600);
+  }
+  $("startbtn").onclick = $("startbtn2").onclick = () => serverAction("start");
+  $("stopbtn").onclick = () => serverAction("stop");
+  $("restartbtn").onclick = $("restartbtn2").onclick = () => { $("restartnote").hidden = true; serverAction("restart"); };
+  async function pollServer() {
+    try {
+      const r = await fetch("/launcher/state");
+      if (!r.ok) throw new Error("no launcher");
+      const s = await r.json();
+      server = { launcher: true, running: s.running || s.external, external: s.external, uptime: s.uptime_s };
+      setRobotName(s.name);
+    } catch { server = { launcher: false, running: true }; }   // served by the brain itself: it's running
+    $("serverbox").hidden = !server.launcher;
+    $("nolauncher").hidden = server.launcher;
+    $("settingsform").inert = !server.launcher; $("advanced").inert = !server.launcher;
+    const pill = $("serverpill");
+    pill.className = "pill" + (server.running ? " on" : "");
+    pill.textContent = server.running ? (server.external ? "server running (started elsewhere)" : "server running" + (server.uptime != null ? " · " + fmtTime(server.uptime) : "")) : "server stopped";
+    $("startbtn").hidden = server.running; $("stopbtn").hidden = !server.running || server.external; $("restartbtn").hidden = !server.running || server.external;
+    for (const b of ["startbtn", "startbtn2", "stopbtn", "restartbtn", "restartbtn2"]) $(b).disabled = false;
+    $("stoppednote").hidden = server.running; $("livedeck").hidden = !server.running;
+    if (!server.running) showOffline();
+    updateStream();
+  }
+  function fmtTime(s) { return s < 90 ? s + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h"; }
+  setInterval(pollServer, 2000); pollServer();
+
+function updateStream(){if(!server.running)stopCamera()}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // ── the conversation, word by word: his words appear as his voice says them (status.speech gives his sentences
+  //    and where each sits in the audio; the words of a sentence are spread over it by their length), yours type
+  //    out once he has understood you ──
+  const words = { speech: null, at: 0, heard: null, heardAt: 0, typed: true, said: "", shown: { heard: null, said: null } };
+  const TYPE_MS = 60;   // per word, typing out what you said
+  function takeWords(s) {
+    words.speech = s.speech || null; words.at = performance.now(); words.said = s.last_said || "";
+    if ((s.last_heard || "") !== words.heard) {
+      words.typed = words.heard === null;   // on first load it's old news: no typing
+      words.heard = s.last_heard || ""; words.heardAt = performance.now();
+    }
+  }
+  const split = t => (t || "").split(/\s+/).filter(Boolean);
+  function upto(text, frac) {   // the words of `text` reached `frac` of the way through saying it
+    const ws = split(text), total = text.length || 1;
+    let used = 0, n = 0;
+    for (const w of ws) { if (used / total > frac) break; used += w.length + 1; n++; }
+    return ws.slice(0, n);
+  }
+  function showLine(el, key, before, last, live) {
+    if (words.shown[key] === before + "|" + last + "|" + live) return;
+    words.shown[key] = before + "|" + last + "|" + live;
+    const parts = before ? [document.createTextNode(last ? before + " " : before)] : [];   // nothing at all keeps the "—"
+    if (last) { const b = document.createElement("span"); b.className = "now"; b.textContent = last; parts.push(b); }
+    el.replaceChildren(...parts); el.classList.toggle("typing", live);
+  }
+  function drawWords(now) {
+    const hw = split(words.heard), n = words.typed ? hw.length : Math.min(hw.length, Math.floor((now - words.heardAt) / TYPE_MS) + 1);
+    if (n >= hw.length) words.typed = true;
+    showLine($("heard"), "heard", hw.slice(0, n).join(" "), "", n < hw.length);
+    const sp = words.speech;
+    if (!sp) { showLine($("said"), "said", words.said, "", false); $("saidline").classList.remove("talking"); return; }
+    const pos = Math.min(sp.given, sp.pos + (now - words.at) / 1000), said = [];
+    for (const [text, start, end] of sp.lines) {
+      if (pos < start) break;
+      const stop = end ?? start + Math.max(0.8, text.length / 14);   // still being voiced: a guess at its length
+      said.push(...upto(text, stop > start ? (pos - start) / (stop - start) : 1));
+    }
+    showLine($("said"), "said", said.slice(0, -1).join(" "), said.at(-1) || "", true);
+    $("saidline").classList.add("talking");
+  }
+
+setInterval(()=>{if(!document.hidden && liveTab())drawWords(performance.now())},50);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  $("sayform").onsubmit = ev => { ev.preventDefault(); const x = $("saytext").value.trim(); if (x) { act("say", { text: x }, "Saying it"); $("saytext").value = ""; } };
+  $("askbtn").onclick = () => { const x = $("saytext").value.trim(); if (x) { act("ask", { text: x }, "Asked " + NAME); $("saytext").value = ""; } };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // ── the hearing strip ──────────────────────────────────────────────────
+  const canvas = $("wave"), ctx = canvas.getContext("2d");
+  function drawWave() {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const n = 40, gap = 4, bw = (w - 20) / n - gap, mid = h / 2;
+    ctx.fillStyle = "rgba(242,180,92,.12)"; ctx.fillRect(10, mid, w - 20, 1);
+    for (let i = 0; i < n; i++) {
+      const s = history[history.length - n + i], x = 10 + i * (bw + gap);
+      if (!s) { ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.roundRect(x, mid - 1, bw, 2, 1); ctx.fill(); continue; }
+      const [level, prob, speaking, voice, out] = s;
+      const amp = speaking && out != null ? out : Math.min(1, Math.sqrt(level) * 3.2), bar = Math.max(2, amp * (h - 18));
+      const heard = voice ?? prob > (status.tuning?.VAD_THRESHOLD ?? 0.5);
+      const rgb = speaking ? "255,74,61" : heard ? "242,180,92" : "138,148,166";
+      // newest bars brightest: the strip reads as a trail moving left
+      const fade = 0.35 + 0.65 * (i / (n - 1));
+      const g = ctx.createLinearGradient(0, mid - bar / 2, 0, mid + bar / 2);
+      g.addColorStop(0, `rgba(${rgb},${0.25 * fade})`); g.addColorStop(0.5, `rgba(${rgb},${(speaking || heard ? 1 : 0.6) * fade})`); g.addColorStop(1, `rgba(${rgb},${0.25 * fade})`);
+      ctx.shadowColor = speaking || heard ? `rgba(${rgb},.7)` : "transparent"; ctx.shadowBlur = speaking || heard ? 10 : 0;
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, mid - bar / 2, bw, bar, Math.min(bw / 2, 3)); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+  window.addEventListener("resize", drawWave);
+
+  // ── status loop (fast while the Live tab shows, slow otherwise) ─────────
+  function showOffline() {
+    $("signal85").textContent="Offline"; if(feed)stopCamera();
+
+
+
+
+  }
+  async function tick() {
+    if (server.running) {
+      try {
+        const r = await fetch("/status");
+        if (r.ok) render(await r.json()); else showOffline();
+      } catch { showOffline(); }
+    }
+    setTimeout(tick, server.running && liveTab() && !document.hidden ? 200 : 1500);
+  }
+  let pcSeen;   // the last computer action already shown (undefined until the first status)
+  function render(s) {
+    status = s;
+    $("signal85").textContent = s.speaking ? "Speaking" : s.thinking ? "Thinking" : s.listening ? "Listening" : "Standby";
+    setSwitch("listen85", !!s.listening, s.max_visual);
+    setSwitch("sound85", !s.max_muted, s.max_visual);
+    if(!feed && !opening) setSwitch("camera85",false,true);
+    for (const id of ["preview85"]) $(id).disabled = !s.max_visual || $(id).dataset.busy === "yes";
+    const pc = s.computer?.last;
+    if (pc && pcSeen !== undefined && pc[1] !== pcSeen) toast(`${NAME} on your computer: ${pc[0]}`);
+    pcSeen = pc ? pc[1] : null;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    takeWords(s);
+    // each bar sums up the time since the last look: its loudest moment, and gold if any of it was a voice to him
+    // (while he talks the mic is muted, so his bars are his own voice's loudness instead)
+    history.push([s.level_recent ?? s.level ?? 0, s.speech_recent ?? s.speech_prob ?? 0, !!s.speaking, s.voice_recent, s.speech?.level]);
+    if (history.length > 60) history.shift();
+    const hs = $("hearstate");
+    const focusing = !!s.focus?.active;   // a focus session: he hears, but answers nothing
+    hs.textContent = s.speaking ? "speaking" : !s.listening ? "mic off" : focusing ? "focus · not answering"
+      : s.hearing ? "hearing you" : "listening";
+    hs.className = "sonar-state" + (s.speaking ? " astro" : s.hearing && !focusing ? " hot" : "");
+
+    if (liveTab()) drawWave();
+  }
+  tick();
+
+  // ── settings ───────────────────────────────────────────────────────────
+  const form = $("settingsform");
+  function sliderRow(into, d) {
+    const id = "tune-" + d.key, wrap = document.createElement("div"); wrap.className = "set";
+    wrap.innerHTML = `<label class="k" for="${id}">${d.name}</label>
+      <div class="slide"><input type="range" id="${id}" name="${d.sec}.${d.key}" min="${d.min}" max="${d.max}" step="${d.step}"><output for="${id}"></output></div>
+      <p class="hint" style="margin:0">${d.help}</p>`;
+    const out = wrap.querySelector("output"); out.dataset.unit = d.unit || ""; out.dataset.fixed = d.step >= 1 ? "0" : d.step < 0.1 ? "2" : "1";
+    into.appendChild(wrap);
+  }
+  TUNES.forEach(d => sliderRow($("tunes"), d)); VOICE.forEach(d => sliderRow($("voicetunes"), d));
+  const outputFor = inp => inp.parentElement.querySelector("output");
+  function showOutput(inp) {
+    const o = outputFor(inp); if (!o) return;
+    const f = o.dataset.fixed; o.textContent = (f != null ? (+inp.value).toFixed(+f) : inp.value) + (o.dataset.unit || "");
+  }
+  function controls() { return [...document.querySelectorAll("#settingsform [name], #advanced [name]")]; }
+
+  function fill(s) {
+    cfg.settings = s;
+    for (const el of controls()) {
+      const [sec, key] = el.name.split(".");
+      let v = s[sec]?.[key];
+      if (v == null && cfg.config_defaults && key in cfg.config_defaults) v = cfg.config_defaults[key];
+      if (el.type === "radio") el.checked = String(v) === el.value;
+      else if (el.type === "checkbox") el.checked = !!v;
+      else if (document.activeElement !== el) el.value = v ?? "";
+      if (el.type === "range") { showOutput(el); paintRange(el); }
+    }
+    fillMic(s);
+    const w = s.weather;
+    $("here").textContent = w.lat != null ? (w.location || `${w.lat.toFixed(2)}, ${w.lon.toFixed(2)}`) : "No location selected";
+    $("placeclear").hidden = w.lat == null;
+  }
+  // the mic picker: Automatic, the robot's, or one of this computer's inputs by name (listed by the launcher)
+  let mics = [], micsError = "";
+  const micValue = r => r.mic === "computer" ? "dev:" + (r.mic_device || "") : r.mic;
+  function fillMic(s) {
+    const sel = $("micsel"), r = s.rocky, want = micValue(r);
+    const opts = [["auto","Automatic"]];
+    const def = mics.find(m => m.default);
+    opts.push(["dev:", "This computer's default" + (def ? ` (${def.name})` : "")]);
+    for (const m of mics) opts.push(["dev:" + m.name, m.name]);
+    if (want.startsWith("dev:") && want !== "dev:" && !mics.some(m => "dev:" + m.name === want))
+      opts.push([want, `${want.slice(4)} (not plugged in)`]);
+    sel.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
+    sel.value = want;
+    $("michint").textContent = micsError ? `Couldn't list this computer's mics: ${micsError}`
+      : "Automatic uses the Windows default. Turn on Microphone in Studio to start listening.";
+  }
+  async function loadMics() {
+    try {
+      const j = await (await fetch("/launcher/mics")).json();
+      mics = [...new Map((j.mics||[]).map(m=>[m.name,m])).values()]; micsError = j.error || "";
+    } catch { mics = []; micsError = "the launcher didn't answer"; }
+    if (cfg?.settings) fillMic(cfg.settings);
+  }
+  $("micsel").onchange = ev => {
+    const v = ev.target.value;
+    save({ rocky: v.startsWith("dev:") ? { mic: "computer", mic_device: v.slice(4) } : { mic: v, mic_device: "" } }, "rocky");
+  };
+  $("micscan").onclick = () => loadMics().then(() => toast(mics.length ? `Found ${mics.length} mic${mics.length > 1 ? "s" : ""} on this computer` : "No mics found on this computer"));
+
+  async function loadSettings() {
+    try {
+      const r = await fetch("/launcher/settings");
+      if (!r.ok) throw new Error();
+      cfg = await r.json();
+      fill(cfg.settings);
+      loadMics();
+    } catch { /* not served by the launcher: the notice says so */ }
+  }
+  function valueOf(el) {
+    const [sec, key] = el.name.split(".");
+    const kind = cfg?.schema?.[sec]?.[key]?.kind;
+    if (el.type === "checkbox") return el.checked;
+    if (el.type === "radio") { if (el.value === "true") return true; if (el.value === "false") return false; }
+    if (kind === "int" || kind === "float" || (kind === "choice" && /^\d+$/.test(el.value))) return +el.value;
+    return el.value;
+  }
+  const savedTimers = {};
+  async function save(changes, section) {
+    const tag = document.querySelector(`[data-saved="${section}"]`);
+    try {
+      const j = await post("/launcher/settings", { changes });
+      fill(j.settings);
+      if (tag) { tag.textContent = j.applied_live || !server.running ? "saved" : "saved · applies when the server runs"; tag.classList.add("ok");
+        clearTimeout(savedTimers[section]); savedTimers[section] = setTimeout(() => { tag.textContent = ""; tag.classList.remove("ok"); }, 2500); }
+      if (changes.rocky && "human_name" in changes.rocky && server.running) $("restartnote").hidden = false;
+    } catch (e) { toast(e.message, true); loadSettings(); }
+  }
+  const debounce = {};
+  function changed(el, delay) {
+    if (!el.name) return;
+    const [sec, key] = el.name.split(".");
+    if (el.type === "range") showOutput(el);
+    clearTimeout(debounce[el.name]);
+    debounce[el.name] = setTimeout(() => save({ [sec]: { [key]: valueOf(el) } }, sec), delay);
+  }
+  form.addEventListener("input", ev => { if (ev.target.type === "range") changed(ev.target, 350); });
+  form.addEventListener("change", ev => { if (ev.target.type !== "range") changed(ev.target, 0); });
+  form.addEventListener("submit", ev => ev.preventDefault());
+  $("advanced").addEventListener("input", ev => changed(ev.target, 350));
+  $("advreset").onclick = () => save({ listening: { VAD_THRESHOLD: null, TURN_THRESHOLD: null, TURN_MAX_SILENCE: null },
+                                       voice: { TTS_LEVEL: null, TTS_HIGHPASS_HZ: null, TTS_PRESENCE_DB: null } }, "listening")
+                                 .then(() => toast("Back to the defaults · restart the server to apply them"));
+
+  // weather location: search Open-Meteo's places (through the launcher), pick one
+  async function searchPlaces() {
+    const q = $("placeq").value.trim(), list = $("results");
+    list.innerHTML = "";
+    if (!q) return;
+    list.innerHTML = '<li class="hint">Searching…</li>';
+    try {
+      const r = await fetch("/launcher/geocode?q=" + encodeURIComponent(q)), j = await r.json();
+      if (!r.ok) throw new Error(j.error || "search failed");
+      list.innerHTML = "";
+      if (!j.results.length) { list.innerHTML = '<li class="hint">No places found. Try another spelling.</li>'; return; }
+      for (const p of j.results) {
+        const li = document.createElement("li"), b = document.createElement("button");
+        b.type = "button"; b.textContent = p.label + (p.timezone ? "  ·  " + p.timezone : "");
+        b.onclick = () => {
+          list.innerHTML = ""; $("placeq").value = "";
+          const changes = { weather: { location: p.label, lat: p.lat, lon: p.lon, show: true } };
+          if (p.country_code && p.country_code !== "US") changes.weather.units = "c";
+          save(changes, "weather").then(() => {
+            const tzNow = cfg.settings.clock.timezone || cfg.computer_timezone;
+            if (p.timezone && p.timezone !== tzNow) toast(`Clock time zone is ${tzNow}; set it to ${p.timezone} under Clock screen if you moved`);
+          });
+        };
+        li.appendChild(b); list.appendChild(li);
+      }
+    } catch (e) { list.innerHTML = ""; toast(e.message, true); }
+  }
+  $("placego").onclick = searchPlaces;
+  $("placeq").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); searchPlaces(); } });
+  $("placeclear").onclick = () => save({ weather: { location: "", lat: null, lon: null } }, "weather");
+
+  // computer: pick Shortcuts he may run from the ones on this Mac
+  $("pclist").onclick = async () => {
+    const list = $("pcshortcuts");
+    list.innerHTML = '<li class="hint">Looking…</li>';
+    try {
+      const r = await fetch("/launcher/shortcuts"), j = await r.json();
+      if (!r.ok) throw new Error(j.error || "couldn't list your shortcuts");
+      const have = new Set(($("pcsc").value || "").split(/[,\n]/).map(n => n.trim().toLowerCase()).filter(Boolean));
+      const left = j.shortcuts.filter(n => !have.has(n.toLowerCase()));
+      list.innerHTML = "";
+      if (!left.length) { list.innerHTML = `<li class="hint">${j.error || (j.shortcuts.length ? "All of them are on the list." : "No shortcuts yet: make one in the Shortcuts app.")}</li>`; return; }
+      for (const n of left) {
+        const li = document.createElement("li"), b = document.createElement("button");
+        b.type = "button"; b.textContent = "+ " + n;
+        b.onclick = () => {
+          const now = ($("pcsc").value || "").trim();
+          $("pcsc").value = now ? `${now}, ${n}` : n;
+          li.remove();
+          save({ computer: { shortcuts: $("pcsc").value } }, "computer");
+        };
+        li.appendChild(b); list.appendChild(li);
+      }
+    } catch (e) { list.innerHTML = ""; toast(e.message, true); }
+  };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const fields85=["style","examples","wake","sleep"];
+  let styleDefaults,dirty85=false;
+  function fill85(values){for(const key of fields85)$(key+"85").value=values[key]}
+  async function loadChars(){
+    if(dirty85)return;
+    try{
+      const r=await post("/api/max_style",{});
+      if(!dirty85)fill85(r.values);
+      styleDefaults=r.defaults;
+      $("save85").disabled=$("reset85").disabled=false;
+      $("saved85").textContent="Changes apply to the next reply. Voice effects stay the same.";
+    }catch(e){$("saved85").textContent="Start Max to edit his personality."}
+  }
+  function dirtyStyle(){dirty85=true;$("saved85").textContent="Unsaved changes"}
+  for(const k of fields85)$(k+"85").oninput=dirtyStyle;
+  $("reset85").onclick=()=>{fill85(styleDefaults);dirtyStyle()};
+  $("save85").onclick=async()=>{
+    try{
+      const values=Object.fromEntries(fields85.map(k=>[k,$(k+"85").value]));
+      const r=await post("/api/max_style",{values});
+      dirty85=false;fill85(r.values);$("saved85").textContent="Saved. Max will use this on his next reply.";
+    }catch(e){$("saved85").textContent=e.message}
+  };
+  window.addEventListener("beforeunload",e=>{if(dirty85){e.preventDefault();e.returnValue=""}});
+
+  // ── log ────────────────────────────────────────────────────────────────
+  let logSeq = 0, stick = true;
+  const logEl = $("log");
+  logEl.addEventListener("scroll", () => { stick = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30; });
+  function scrollLog(force) { if (force || stick) logEl.scrollTop = logEl.scrollHeight; }
+  async function pollLog() {
+    if (server.launcher) {
+      try {
+        const j = await (await fetch("/launcher/log?after=" + logSeq)).json();
+        if (j.seq < logSeq) { logEl.textContent = ""; }        // the launcher restarted
+        logSeq = j.seq;
+        const frag = document.createDocumentFragment();
+        for (const line of j.lines) {
+          const span = document.createElement("span");
+          span.className = line.startsWith("──") ? "mark" : line.startsWith("> ") ? "me" : /error|traceback|failed/i.test(line) ? "err" : "";
+          span.textContent = line + "\n"; frag.appendChild(span);
+        }
+        logEl.appendChild(frag);
+        while (logEl.childNodes.length > 3000) logEl.firstChild.remove();
+        if (j.lines.length) scrollLog();
+        $("lognote").textContent = server.running ? "live" : "server stopped · last run";
+      } catch {}
+    } else {
+      $("lognote").textContent = "needs the launcher";
+    }
+    setTimeout(pollLog, document.hidden ? 4000 : 1000);
+  }
+  pollLog();
+  $("cmdform").onsubmit = async ev => {
+    ev.preventDefault();
+    const line = $("cmd").value.trim(); if (!line) return;
+    try { await post("/launcher/console", { line }); $("cmd").value = ""; } catch (e) { toast(e.message, true); }
+  };
+
+  // ── start ──────────────────────────────────────────────────────────────
+  const clock = () => { $("clock").textContent = new Date().toLocaleTimeString([], { hour12: false }); };
+  clock(); setInterval(clock, 1000);
+  const first = $({ "#settings": "t-settings", "#personalities": "t-chars",  "#log": "t-log", "#max-headroom": "t-maxfx" }[location.hash] || store.get("rocky-tab") || "t-live");
+  selectTab(first || tabs[0]);
+})();
+</script>
+<template id="fx-launcher-link"><p class="notice">Open the <a href="http://127.0.0.1:8866/#max-headroom">local dashboard</a> to edit Broadcast effects effects.</p></template>
+<script src="/launcher/fx/panel.js" onerror="document.getElementById('p-maxfx').replaceChildren(document.getElementById('fx-launcher-link').content.cloneNode(true))"></script>
+</body>
+</html>
